@@ -57,7 +57,15 @@ summary{cursor:pointer;font-size:.88rem;font-weight:700;color:var(--red-dark)}
 .technical:empty{display:none}
 .meter{display:flex;height:10px;background:var(--paper);border-radius:99px;overflow:hidden;margin:13px 0 12px}
 .meter span{width:0;transition:width .2s ease}
-.yes{background:var(--red)}.no{background:#674f70}.rejected{background:#ba8a69}
+.yes{background:var(--red)}.no{background:#674f70}.rejected{background:#ba8a69}.doubt{background:#a3a3a3}
+.trend{margin:12px 0 0}
+.trend svg{width:100%;height:auto;display:block;background:#fbf8fc;border:1px solid var(--line);border-radius:5px}
+.trend figcaption{font-size:.74rem;margin-top:4px}
+#drivers-box{margin:10px 0}
+.drivers-title{font-size:.8rem;font-weight:700;color:var(--muted)}
+#drivers{list-style:none;padding:0;margin-top:4px;display:grid;gap:3px;font-size:.86rem}
+#drivers li[data-sign=up]::before{content:"▲ ";color:var(--red-dark)}
+#drivers li[data-sign=down]::before{content:"▼ ";color:#4c3853}
 .legend{display:grid;gap:7px}
 .legend div{display:grid;grid-template-columns:11px 1fr auto;align-items:center;gap:8px;font-size:.88rem}
 .legend i{width:8px;height:8px;border-radius:50%}
@@ -79,6 +87,9 @@ tbody tr:last-child td{border-bottom:0}
 .result[data-class="1"]{background:#fbe5e1;color:var(--red-dark)}
 .result[data-class="0"]{background:#f2e8f5;color:#4c3853}
 .result[data-class=rejected]{background:#f8e8df;color:#8d4526}
+.result[data-class=doubt]{background:#eeeeee;color:#4d4d4d}
+.decision[data-class=doubt]{background:#f4f4f4;border-color:#dddddd;border-left-color:#7a7a7a}
+.decision[data-class=doubt] .verdict{color:#4d4d4d}
 .empty{padding:14px;color:var(--muted);text-align:center}
 .evaluation{border-top:2px solid var(--red);margin-top:15px;padding-top:12px}
 .evaluation h3{font:700 1.18rem/1.12 Georgia,"Times New Roman",serif}
@@ -146,6 +157,10 @@ footer{color:var(--muted);font-size:.78rem}
         <div class="fact"><dt>Meta de recaudación</dt><dd id="last-target">—</dd></div>
       </dl>
       <ul id="alerts"></ul>
+      <div id="drivers-box" hidden>
+        <p class="drivers-title">Lo que más pesó en esta estimación</p>
+        <ul id="drivers"></ul>
+      </div>
       <details id="technical" hidden>
         <summary>Ver ficha y puntaje del modelo</summary>
         <dl class="feature-list" id="details"></dl>
@@ -155,12 +170,17 @@ footer{color:var(--muted);font-size:.78rem}
     </section>
     <section class="card" aria-labelledby="counts-heading">
       <div class="card-head"><h2 id="counts-heading">Actividad reciente</h2><span id="total" class="meta">0 envíos</span></div>
-      <div class="meter" aria-hidden="true"><span id="bar1" class="yes"></span><span id="bar0" class="no"></span><span id="barRejected" class="rejected"></span></div>
+      <div class="meter" aria-hidden="true"><span id="bar1" class="yes"></span><span id="bar0" class="no"></span><span id="barDoubt" class="doubt"></span><span id="barRejected" class="rejected"></span></div>
       <div class="legend">
         <div><i class="yes" aria-hidden="true"></i><span>Prevé alcanzar la meta</span><strong id="count1">0</strong></div>
         <div><i class="no" aria-hidden="true"></i><span>Prevé quedar por debajo</span><strong id="count0">0</strong></div>
+        <div><i class="doubt" aria-hidden="true"></i><span>Dudoso: no se pronuncia</span><strong id="countDoubt">0</strong></div>
         <div><i class="rejected" aria-hidden="true"></i><span>Fichas rechazadas</span><strong id="countRejected">0</strong></div>
       </div>
+      <figure class="trend" aria-labelledby="trend-caption">
+        <svg id="trend" viewBox="0 0 300 90" role="img" aria-label="Puntaje de las últimas fichas"></svg>
+        <figcaption id="trend-caption" class="muted">Puntaje de las últimas 20 fichas. La línea marca el corte y la franja gris la zona «dudoso».</figcaption>
+      </figure>
       <div class="latency"><span class="muted">Latencia p95 de procesamiento</span><strong id="latency">—</strong></div>
       <p class="muted" id="latency-context"></p>
       <p id="drift-alert" role="status"></p>
@@ -239,6 +259,9 @@ const featureNames = {
   'TV Movie':'Película para TV', Thriller:'Suspenso', War:'Bélica', Western:'Wéstern'
 };
 const outcome = label => label === 1 ? 'Prevé alcanzar la meta' : 'Prevé quedar por debajo';
+// Con predicción selectiva, confident === false indica que el modelo no se pronuncia.
+const verdict = event => event.confident === false ? 'Dudoso: no se pronuncia' : outcome(event.prediction);
+const verdictClass = event => event.confident === false ? 'doubt' : event.prediction;
 const languageNames = new Intl.DisplayNames(['es'], {type:'language'});
 const countryNames = new Intl.DisplayNames(['es'], {type:'region'});
 let latestEventId;
@@ -308,7 +331,7 @@ function setupManualEntry() {
         return;
       }
       element('manual-title').textContent = result.title ?? title;
-      element('manual-verdict').textContent = outcome(result.prediction);
+      element('manual-verdict').textContent = verdict(result);
       element('manual-target').textContent = 'Presupuesto ' + money.format(record.budget_usd)
         + ' · Meta de recaudación ' + money.format(2 * record.budget_usd);
       element('manual-alerts').textContent = (result.alerts ?? []).join(' ');
@@ -335,6 +358,7 @@ function renderPrediction(last) {
     element('last-budget').textContent = '—';
     element('last-target').textContent = '—';
     element('alerts').replaceChildren();
+    renderDrivers([]);
     element('technical').hidden = true;
     return;
   }
@@ -342,10 +366,12 @@ function renderPrediction(last) {
   latestEventId = last.event_id;
   const r = last.record;
   const reached = last.prediction === 1;
-  element('decision').dataset.class = last.prediction;
+  element('decision').dataset.class = verdictClass(last);
   element('movie-title').textContent = last.title ?? 'Ficha antigua sin título';
-  element('prediction').textContent = outcome(last.prediction);
-  element('prediction-summary').textContent = reached
+  element('prediction').textContent = verdict(last);
+  element('prediction-summary').textContent = last.confident === false
+    ? 'El puntaje está demasiado cerca del corte. En estos casos el modelo acierta poco, así que no da una estimación.'
+    : reached
     ? 'El modelo estima una recaudación de al menos dos veces el presupuesto.'
     : 'El modelo estima una recaudación inferior a dos veces el presupuesto.';
   element('latest-meta').textContent = (last.source === 'simulacion' ? 'Ficha simulada' : 'Ficha recibida')
@@ -353,6 +379,7 @@ function renderPrediction(last) {
   element('last-budget').textContent = money.format(r.budget_usd);
   element('last-target').textContent = money.format(2 * r.budget_usd);
   element('alerts').replaceChildren(...(last.alerts ?? []).map(alert => node('li', alert)));
+  renderDrivers(last.drivers);
   const fields = [
     ['Duración', r.runtime_minutes ? r.runtime_minutes + ' min' : 'Faltante'],
     ['Fecha de estreno', r.release_date],
@@ -379,6 +406,54 @@ function renderPrediction(last) {
   element('technical').hidden = false;
 }
 
+function svgNode(tag, attributes) {
+  const item = document.createElementNS('http://www.w3.org/2000/svg', tag);
+  for (const [key, value] of Object.entries(attributes)) item.setAttribute(key, value);
+  return item;
+}
+
+function renderTrend(events, selective) {
+  const svg = element('trend');
+  const points = events.filter(event => Number.isFinite(event.score) && event.score_type === 'probability');
+  const threshold = points.at(-1)?.threshold;
+  const signature = points.map(event => event.event_id).join();
+  if (svg.dataset.signature === signature) return;
+  svg.dataset.signature = signature;
+  if (!points.length || !Number.isFinite(threshold)) {
+    svg.replaceChildren();
+    return;
+  }
+  const [width, height, pad] = [300, 90, 6];
+  const y = value => pad + (1 - value) * (height - 2 * pad);
+  const x = index => pad + (points.length < 2 ? (width - 2 * pad) / 2 : index * (width - 2 * pad) / (points.length - 1));
+  const items = [];
+  if (selective) {
+    const top = y(Math.min(1, threshold + selective.margin));
+    items.push(svgNode('rect', {x:0, y:top, width, height:y(Math.max(0, threshold - selective.margin)) - top, fill:'#e6e6e6'}));
+  }
+  items.push(svgNode('line', {x1:0, x2:width, y1:y(threshold), y2:y(threshold), stroke:'#7a7a7a', 'stroke-dasharray':'4 3'}));
+  items.push(svgNode('polyline', {points:points.map((event, i) => x(i) + ',' + y(event.score)).join(' '),
+                                  fill:'none', stroke:'#b9b0bd', 'stroke-width':1.5}));
+  points.forEach((event, i) => {
+    const color = event.confident === false ? '#7a7a7a' : event.prediction === 1 ? '#a8281e' : '#674f70';
+    const dot = svgNode('circle', {cx:x(i), cy:y(event.score), r:3.5, fill:color});
+    dot.append(svgNode('title', {}));
+    dot.firstChild.textContent = (event.title ?? 'Ficha') + ': ' + decimal.format(event.score);
+    items.push(dot);
+  });
+  svg.replaceChildren(...items);
+}
+
+function renderDrivers(drivers) {
+  const box = element('drivers-box');
+  box.hidden = !drivers?.length;
+  element('drivers').replaceChildren(...(drivers ?? []).map(item => {
+    const entry = node('li', item.label + (item.effect > 0 ? ' — empuja hacia alcanzar la meta' : ' — empuja hacia quedar por debajo'));
+    entry.dataset.sign = item.effect > 0 ? 'up' : 'down';
+    return entry;
+  }));
+}
+
 function renderHistory(events) {
   if (!events.length) {
     if (!latestHistoryId) return;
@@ -395,9 +470,9 @@ function renderHistory(events) {
   latestHistoryId = events[0].event_id;
   element('history').replaceChildren(...events.slice(0,20).map(event => {
     const accepted = event.status === 'accepted';
-    const result = node('span', accepted ? outcome(event.prediction) : 'Rechazada');
+    const result = node('span', accepted ? verdict(event) : 'Rechazada');
     result.className = 'result';
-    result.dataset.class = accepted ? event.prediction : 'rejected';
+    result.dataset.class = accepted ? verdictClass(event) : 'rejected';
     const resultCell = node('td');
     resultCell.append(result);
     const titleCell = node('td', event.title ?? '—');
@@ -413,13 +488,18 @@ function renderHistory(events) {
   }));
 }
 
-function renderEvaluation(evaluation) {
+function renderEvaluation(evaluation, selective) {
   element('evaluation-metrics').hidden = !evaluation;
+  const selectiveText = selective
+    ? 'En la validación 2017–2021 el modelo se pronunció sobre el ' + percent.format(selective.coverage_cv)
+      + ' de las películas y acertó el ' + percent.format(selective.accuracy_cv)
+      + ' de esas. Las demás quedan como «dudoso».'
+    : '';
   if (!evaluation) {
     element('evaluation-context').textContent = evaluation === undefined
       ? 'Reinicia el servicio y el generador para cargar los títulos y las métricas de prueba.'
       : 'Este modelo no tiene métricas de prueba disponibles.';
-    element('evaluation-interpretation').textContent = '';
+    element('evaluation-interpretation').textContent = selectiveText;
     return;
   }
   const {years, n, exploratory, recognized_positive, predicted_positive, actual_positive} = evaluation;
@@ -430,7 +510,8 @@ function renderEvaluation(evaluation) {
   element('baseline-f1').textContent = decimal.format(evaluation.baseline_f1_macro);
   element('positive-precision').textContent = predicted_positive ? percent.format(recognized_positive / predicted_positive) : '—';
   element('evaluation-interpretation').textContent = 'El F1 resume ambas clases. Detectó ' + recognized_positive
-    + ' de ' + actual_positive + ' películas que alcanzaron la meta. Estas cifras describen la muestra de prueba.';
+    + ' de ' + actual_positive + ' películas que alcanzaron la meta. Estas cifras describen la muestra de prueba. '
+    + selectiveText;
 }
 
 function render(data) {
@@ -442,8 +523,9 @@ function render(data) {
   state(stale ? 'Pausa en la recepción' : recent ? 'Recibiendo fichas' : 'Esperando al generador', Boolean(stale));
   element('version').textContent = (modelNames[data.model] ?? data.model) + ' · versión ' + data.version;
   element('total').textContent = events.length + (events.length === 1 ? ' envío reciente' : ' envíos recientes');
-  const hits = accepted.filter(event => event.prediction === 1).length;
-  const counts = {1:hits, 0:accepted.length - hits, Rejected:events.length - accepted.length};
+  const doubts = accepted.filter(event => event.confident === false).length;
+  const hits = accepted.filter(event => event.confident !== false && event.prediction === 1).length;
+  const counts = {1:hits, 0:accepted.length - hits - doubts, Doubt:doubts, Rejected:events.length - accepted.length};
   for (const [key,count] of Object.entries(counts)) {
     element('count' + key).textContent = count;
     element('bar' + key).style.width = (events.length ? 100 * count / events.length : 0) + '%';
@@ -462,8 +544,9 @@ function render(data) {
   const driftAlert = element('drift-alert');
   if (driftAlert.textContent !== drift) driftAlert.textContent = drift;
   renderPrediction(flow.find(event => event.status === 'accepted'));
+  renderTrend(accepted.slice(0, 20).reverse(), data.selective);
   renderHistory(events);
-  renderEvaluation(data.evaluation);
+  renderEvaluation(data.evaluation, data.selective);
 }
 
 async function update() {

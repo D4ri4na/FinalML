@@ -88,6 +88,24 @@ def learning_curves(models, X, y, years, Xv, yv):
     return rows
 
 
+def fractional_learning_curve(data, folds, fit_predict):
+    """Mide el efecto de usar fracciones del pasado sobre los mismos años de evaluación."""
+    rows = []
+    for fraction in (.25, .50, .75, 1.0):
+        targets, predictions = [], []
+        for idx, (left, right) in enumerate(folds):
+            train, holdout = data.iloc[left], data.iloc[right]
+            # Conserva ambos resultados comerciales y mezcla años sin incorporar el pliegue futuro.
+            if fraction < 1:
+                train = pd.concat([class_rows.sample(frac=fraction, random_state=42 + idx)
+                                   for _, class_rows in train.groupby('success')]).sort_index()
+            targets.extend(holdout.success)
+            predictions.extend(fit_predict(train, holdout))
+        rows.append({'train_fraction': fraction, 'validation_rows': len(targets),
+                     'f1_macro': f1_score(targets, predictions, average='macro', zero_division=0)})
+    return rows
+
+
 def evaluate(path, directory):
     if (directory / 'modelo.joblib').exists() or (directory / 'prueba.json').exists():
         raise ValueError('Selecciona un directorio separado para los diagnósticos de desarrollo.')

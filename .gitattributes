@@ -1,0 +1,13 @@
+# Archivos binarios: sin conversión de fin de línea
+*.pdf   binary
+*.png   binary
+*.jpg   binary
+*.jpeg  binary
+*.docx  binary
+*.pptx  binary
+*.xlsx  binary
+*.joblib binary
+*.sqlite binary
+
+# Scripts de Windows con CRLF
+*.cmd   text eol=crlf

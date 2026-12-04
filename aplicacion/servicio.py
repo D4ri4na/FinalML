@@ -18,7 +18,8 @@ import pandas as pd
 from variables import GENRES, INPUTS
 
 HTML = Path(__file__).with_name('panel.html')
-DEFAULT_MODEL = Path('resultados/ruta_a_v1/modelo.joblib')
+DEFAULT_MODEL = Path('resultados/ruta_a_v3/modelo.joblib')
+# Solo campos base: el historial guardado antes de añadir productoras y clasificación sigue coincidiendo.
 TITLE_FIELDS = ('release_date', 'genres', 'original_language', 'production_countries',
                 'director_ids', 'cast_ids')
 
@@ -58,14 +59,82 @@ def validate(record):
     info['genres'] = text_list(info['genres'], lambda x: x in GENRES, len(GENRES))
     info['production_countries'] = text_list(info['production_countries'],
                                             lambda x: re.fullmatch(r'[A-Z]{2}', x), 30)
-    for key in ('cast_ids', 'director_ids'):
+    for key in ('cast_ids', 'director_ids', 'production_company_ids'):
         info[key] = text_list(info[key], lambda x: re.fullmatch(r'[1-9][0-9]{0,14}', x), 30)
+    collection = info['collection_id']
+    if collection in (None, ''):
+        info['collection_id'] = None
+    elif isinstance(collection, str) and re.fullmatch(r'[1-9][0-9]{0,14}', collection):
+        info['collection_id'] = int(collection)
+    elif (type(collection) in (int, float) and math.isfinite(collection)
+          and float(collection).is_integer() and 0 < collection < 10**15):
+        # El CSV guarda los IDs como 591122.0; se aceptan si son enteros.
+        info['collection_id'] = int(collection)
+    else:
+        raise ValueError('La colección debe ser un ID numérico de TMDb.')
+    certification = info['age_certification']
+    if certification in (None, ''):
+        info['age_certification'] = None
+    elif (not isinstance(certification, str)
+          or not re.fullmatch(r'[A-Z]{2}:[^\x00-\x1f\x7f|]{1,60}', certification)):
+        raise ValueError('La clasificación por edades debe tener la forma PAÍS:CÓDIGO, por ejemplo US:PG-13.')
     language = info['original_language']
     if language in (None, ''):
         info['original_language'] = None
     elif not isinstance(language, str) or not re.fullmatch(r'[a-z]{2,3}', language):
         raise ValueError('El idioma debe ser un código ISO.')
     return info
+
+
+FEATURE_LABELS = {
+    'log_budget': 'Presupuesto', 'runtime_minutes': 'Duración', 'release_year': 'Año de estreno',
+    'season_sin': 'Época del año', 'season_cos': 'Época del año', 'country_count': 'Número de países',
+    'director_previous': 'Trayectoria de la dirección', 'cast_previous': 'Trayectoria del elenco',
+    'director_success_rate': 'Éxitos previos de la dirección', 'director_known': 'Éxitos previos de la dirección',
+    'cast_success_rate': 'Éxitos previos del elenco', 'cast_known': 'Éxitos previos del elenco',
+    'company_success_rate': 'Éxitos previos de la productora', 'company_known': 'Éxitos previos de la productora',
+    'company_previous': 'Títulos previos de la productora',
+    'collection_success_rate': 'Resultado previo de la franquicia',
+    'collection_known': 'Resultado previo de la franquicia',
+    'original_language': 'Idioma original', 'first_country': 'País de producción',
+    'age_certification': 'Clasificación por edades',
+}
+
+
+def feature_label(name):
+    """Agrupa una columna transformada (p. ej. cat__original_language_en) en su variable de origen."""
+    base = name.split('__', 1)[-1].removeprefix('missingindicator_')
+    if base.startswith('genre_'):
+        return 'Géneros'
+    for key in sorted(FEATURE_LABELS, key=len, reverse=True):
+        if base == key or base.startswith(key + '_'):
+            return FEATURE_LABELS[key]
+    return base
+
+
+def reference_point(bundle, records):
+    """Fila transformada promedio de las fichas de validación: el punto contra el que se explica."""
+    model = bundle['pipeline'][-1]
+    if not hasattr(model, 'coef_') or not records:
+        return None
+    frame = pd.DataFrame([{key: row.get(key) for key in INPUTS} for row in records], columns=INPUTS)
+    return np.asarray(bundle['pipeline'][:-1].transform(frame)).mean(axis=0)
+
+
+def drivers(bundle, X, reference, top=3):
+    """Variables que más mueven el puntaje de un modelo lineal respecto de una ficha promedio."""
+    model = bundle['pipeline'][-1]
+    if reference is None or not hasattr(model, 'coef_'):
+        return None
+    transformed = np.asarray(bundle['pipeline'][:-1].transform(X))[0]
+    names = bundle['pipeline'][-2].get_feature_names_out()
+    effects = {}
+    for name, value in zip(names, (transformed - reference) * model.coef_[0]):
+        label = feature_label(name)
+        effects[label] = effects.get(label, 0.) + float(value)
+    ranked = sorted(effects.items(), key=lambda item: -abs(item[1]))
+    # En log-odds: menos de 0,05 apenas cambia la probabilidad.
+    return [{'label': label, 'effect': round(effect, 3)} for label, effect in ranked[:top] if abs(effect) >= .05]
 
 
 def predict(bundle, record):
@@ -95,7 +164,14 @@ def predict(bundle, record):
     predicted = (int(pipeline.predict(X.iloc[:1])[0]) if bundle['name'] == 'mayoria'
                  else int(ranking[0] >= bundle['threshold']))
     changes = ranking[1:] - ranking[0]
+    selective = bundle.get('selective')
+    # Predicción selectiva: cerca del corte el modelo no se pronuncia.
+    confident = (None if not selective or bundle['name'] == 'mayoria'
+                 else bool(abs(ranking[0] - bundle['threshold']) >= selective['margin']))
+    if confident is False:
+        alerts.append('Puntaje cercano al corte: el modelo no se pronuncia sobre esta ficha.')
     return {'record': info, 'status': 'accepted', 'prediction': predicted, 'alerts': alerts,
+            'confident': confident, 'drivers': drivers(bundle, X.iloc[:1], bundle.get('_reference')),
             'score': float(ranking[0]), 'score_type': bundle['score_type'],
             'threshold': None if bundle['name'] == 'mayoria' else bundle['threshold'],
             'outliers': outliers, 'latency_ms': round((perf_counter() - start) * 1000, 2),
@@ -185,7 +261,8 @@ class Handler(BaseHTTPRequestHandler):
                         event['title'] = title
             self.reply(200, {'events': events, 'model': self.server.bundle['name'], 'version': version,
                              'monitoring': recent_metrics(events, version),
-                             'evaluation': getattr(self.server, 'evaluation', None), 'manual_entry': True})
+                             'evaluation': getattr(self.server, 'evaluation', None), 'manual_entry': True,
+                             'selective': self.server.bundle.get('selective')})
         else:
             self.reply(404, {'error': 'Ruta desconocida.'})
 
@@ -239,6 +316,12 @@ def main():
     if not args.model.is_file():
         parser.error(f'No se encontró el modelo {args.model}. Entrena la versión final o indica --model.')
     bundle = joblib.load(args.model)
+    examples_path = args.model.with_name('ejemplos_demo.json')
+    examples = json.loads(examples_path.read_text(encoding='utf-8')) if examples_path.is_file() else []
+    bundle['_reference'] = reference_point(bundle, examples)
+    if examples:
+        # Primera predicción en el arranque: evita que el primer envío del generador espere la carga.
+        predict(bundle, {key: examples[0].get(key) for key in INPUTS})
     db = args.history or args.model.with_name('historial.sqlite')
     db.parent.mkdir(parents=True, exist_ok=True)
     with closing(sqlite3.connect(db)) as conn, conn:

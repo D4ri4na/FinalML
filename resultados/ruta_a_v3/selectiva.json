@@ -1,0 +1,35 @@
+{
+  "target_accuracy": 0.7,
+  "threshold": 0.41206425055174356,
+  "margin": 0.055,
+  "rule": "Responde solo si |puntaje - 0.412| >= 0.055; si no, \"dudoso\".",
+  "selection_2017_2021": {
+    "n": 1032,
+    "answered": 864,
+    "coverage": 0.8372093023255814,
+    "correct": 606,
+    "accuracy": 0.7013888888888888,
+    "accuracy_wilson_95": [
+      0.6700362955408737,
+      0.7309586056164131
+    ],
+    "accuracy_all": 0.6686046511627907
+  },
+  "check_2022": {
+    "n": 75,
+    "answered": 59,
+    "coverage": 0.7866666666666666,
+    "correct": 44,
+    "accuracy": 0.7457627118644068,
+    "accuracy_wilson_95": [
+      0.6220385597107273,
+      0.839440224267631
+    ],
+    "accuracy_all": 0.6933333333333334
+  },
+  "notes": [
+    "El margen se eligió solo con 2017-2021 fuera de muestra.",
+    "El corte del modelo se eligió con 2022, así que la verificación en 2022 es algo optimista.",
+    "La exactitud se refiere a las películas respondidas; la cobertura indica cuántas son."
+  ]
+}

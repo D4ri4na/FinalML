@@ -21,7 +21,7 @@ def synthetic_profile(template, rng):
 def main():
     parser = ArgumentParser(description=__doc__)
     parser.add_argument('--examples', type=Path,
-                        default=Path('resultados/ruta_a_v1/ejemplos_demo.json'))
+                        default=Path('resultados/ruta_a_v3/ejemplos_demo.json'))
     parser.add_argument('--port', type=int, default=8050)
     parser.add_argument('--interval', type=float, default=5)
     parser.add_argument('--count', type=int, default=0, help='Cero ejecuta hasta interrumpirlo.')

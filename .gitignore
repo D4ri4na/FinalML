@@ -31,7 +31,10 @@ Thumbs.db
 .DS_Store
 
 # Resultados regenerables del notebook y experimentos auxiliares
-resultados/
+resultados/*
+# Evidencias del modelo final que cita el informe (sin modelos ni bases: *.joblib y *.sqlite siguen fuera)
+!resultados/ruta_a_v3/
+!resultados/bloques_historial_ampliado_v3/
 experimentos/resultados_*/
 *.joblib
 *.pkl

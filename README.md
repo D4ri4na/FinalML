@@ -2,6 +2,18 @@
 
 Proyecto integrador de Machine Learning, Ruta A. La clase 1 indica que la recaudación mundial registrada por TMDb es al menos el doble del presupuesto. La clase 0 indica que queda por debajo. Los registros con valores financieros desconocidos, incluidos los ceros de TMDb, quedan sin etiqueta. El umbral omite gastos de distribución, marketing e ingresos que recibe el estudio.
 
+## Modelo final y resultados
+
+El modelo final es **v3**: regresión logística entrenada con 4.089 películas (2008-2021), con el historial de éxito previo de productoras, elenco, dirección y franquicia, y predicción selectiva. Está en `resultados/ruta_a_v3/`.
+
+| Prueba 2023-2024 (214 películas) | v3 | Árbol v1 | Clase mayoritaria |
+| --- | --- | --- | --- |
+| Exactitud | **68,7 %** | 58,9 % | 55,1 % |
+| F1 macro | **0,682** | 0,572 | 0,355 |
+| Exactitud en las respondidas (84 %) | **72,2 %** | — | — |
+
+La prueba 2023-2024 ya se había usado una vez con v1. v3 se diseñó solo con datos hasta 2022 y se evaluó una vez. El informe técnico (`output/pdf/Informe_tecnico_peliculas.pdf`) documenta la evolución v1 → v3, los supuestos y las limitaciones.
+
 La base proviene de [D4ri4na/Proyecto-Integrador](https://github.com/D4ri4na/Proyecto-Integrador) en el commit `cf2b466`. El recolector y su caché se reutilizan. En `historico/` quedan el notebook, los experimentos y las entregas anteriores.
 
 ## Reproducir en Windows
@@ -16,7 +28,7 @@ python entrenar.py
 python entrenar.py --evaluate-test --exploratory
 ```
 
-El notebook `Proyecto_Integrador_Peliculas.ipynb` abre estas evidencias desde la raíz del proyecto y permite inspeccionar las tablas, gráficos y casos de prueba.
+El notebook `Proyecto_Integrador_Peliculas.ipynb` recorre el modelo final v3 con sus evidencias guardadas: exploración, supuestos, comparación de modelos, prueba, predicción selectiva y ejemplos con la misma tubería de la aplicación. Se guarda con sus salidas y no reentrena.
 
 - **Piloto sin red.** Selecciona 300 IDs distribuidos entre los diez estratos anuales. Informa cuántos detalles existen en caché y cuántos son elegibles. Los pendientes impiden estimar cobertura total o duración de red.
 - **Censo exploratorio.** Usa todos los detalles ya cacheados cuyo primer estreno teatral mundial fue en 2015–2024. Permite entrenar y probar toda la aplicación con datos reales mientras se completa la muestra.
@@ -61,13 +73,49 @@ python entrenar.py --data $datos --out resultados/ruta_a_v1 --evaluate-test
 
 El conjunto de prueba se mantiene fuera del ajuste. Entrenamiento 2015–2021, validación 2022 y prueba 2023–2024. Para la prueba confirmatoria se exige un mínimo operativo de 30 observaciones por clase en validación y prueba. Ese piso permite detectar muestras pequeñas, pero no garantiza potencia estadística ni representatividad.
 
-Para regenerar el informe técnico y el resumen ejecutivo con los resultados finales:
+Para reproducir el modelo final v3, sus análisis y el informe:
 
 ```powershell
+python -m experimentos.calendario
+python -m experimentos.medir_bloques --ampliado
+python entrenar.py --data $datos --out resultados/ruta_a_v3 --ampliar
+python -m experimentos.selectiva --model resultados/ruta_a_v3
+python entrenar.py --data $datos --out resultados/ruta_a_v3 --evaluate-test
+python documentacion/analisis_final.py
 python documentacion/generar_informes.py
+python -m jupyter nbconvert --to notebook --execute --inplace Proyecto_Integrador_Peliculas.ipynb
 ```
 
-Si faltan los diagnósticos de desarrollo, genéralos con `python evaluar_tecnica.py`.
+`analisis_final.py` genera en `resultados/ruta_a_v3/informe/` los gráficos de exploración, supuestos (VIF, linealidad del logit, residuos), curvas de validación, aporte por bloque y costos que usa el informe.
+
+## Experimentos para aumentar la exactitud
+
+La meta inicial era **80 % de exactitud** sobre todas las películas. Tras probar todas las variables disponibles en TMDb, el techo medido quedó cerca de 68 %, y la meta vigente es **al menos 70 % en las películas que el modelo responde**, informando siempre la cobertura. Los resultados de 2023-2024 no se usan para seleccionar variables, modelos ni umbrales.
+
+El desarrollo usa pliegues temporales dentro de 2015-2021 y una revisión posterior en 2022. La recaudación, los votos, la popularidad y las reseñas de la película evaluada quedan excluidos. El historial de otras películas solo puede aportar datos disponibles para la fecha evaluada. Una prueba retrospectiva con recaudaciones históricas y un rezago supuesto debe identificarse como tal. Consulta `experimentos/registro_exactitud.csv` para las corridas y sus métricas de desarrollo.
+
+Ejecuta la comparación con la caché de fichas existente. El comando guarda las métricas y la curva de aprendizaje en `resultados/exactitud_desarrollo_v2/`.
+
+```powershell
+python -m experimentos.mejorar_exactitud
+```
+
+Para reproducir la ampliación con TMDb, los recolectores piden el token sin mostrarlo si falta la variable de entorno. Los votos solo intervienen en el sorteo de la ampliación 2020-2021. Las sinopsis y palabras clave son fichas actuales, sin una versión archivada previa al estreno. La comparación de presupuesto real usa el promedio anual del CPI-U disponible antes de cada estreno. [Tabla histórica de la BLS](https://www.bls.gov/cpi/tables/supplemental-files/historical-cpi-u-202312.pdf)
+
+```powershell
+python -m experimentos.recolectar_texto
+python -m experimentos.recolectar_recientes
+python -m experimentos.mejorar_exactitud --texto datos_actualizados/cache_tmdb_v2/texto_desarrollo.jsonl --out resultados/exactitud_desarrollo_v2_texto
+python -m experimentos.mejorar_exactitud --solo-ampliados --texto datos_actualizados/cache_tmdb_v2/texto_desarrollo.jsonl --cache-adicional datos_actualizados/cache_tmdb_v2/entrenamiento_reciente/details.jsonl --out resultados/exactitud_desarrollo_v2_tmdb
+```
+
+El pipeline principal (`variables.py`) incluye ahora la tasa de éxito previa de dirección, elenco principal y productoras, junto con cuántas de sus películas anteriores conoce. Solo cuenta estrenos con al menos 90 días de antigüedad, la misma regla que la etiqueta. También incluye el conteo de títulos previos de la productora y la clasificación por edades. Para medir el aporte de cada bloque con validación rodante en 2017-2022, sin leer la prueba, usa:
+
+```powershell
+python -m experimentos.medir_bloques
+```
+
+La opción `--lightgbm` añade comparaciones si LightGBM está instalado en el entorno. Cuando el candidato justifique una evaluación final, se fijan el modelo y su umbral antes de abrir las etiquetas. El diseño busca alrededor de 600 películas de estrenos posteriores a 2024, con al menos 30 por clase, para estimar la exactitud en la muestra completa.
 
 ## Demostración local
 
@@ -81,9 +129,16 @@ python -m aplicacion.servicio
 python -m aplicacion.generador --interval 5 --scenario demostracion
 ```
 
-Abre [el panel local](http://127.0.0.1:8050). El generador toma fichas completas de validación y envía registros normales, duración faltante, presupuesto atípico, presupuesto inválido y una pausa de 15 segundos. El panel muestra latencia, estado, alertas, historial y sensibilidad a cambios puntuales de entrada. Los ejemplos de la demo sirven para verificar el flujo. Las métricas se calculan aparte con películas reales reservadas. La cadencia automática del generador es independiente de TMDb.
+Abre [el panel local](http://127.0.0.1:8050). El generador toma fichas completas de validación y envía registros normales, duración faltante, presupuesto atípico, presupuesto inválido y una pausa de 15 segundos. El panel muestra latencia, estado, alertas, historial, un gráfico de los últimos puntajes con la zona «dudoso», las tres variables que más pesaron en cada predicción y la sensibilidad a cambios puntuales de entrada. El servicio precarga el modelo al iniciar. Los ejemplos de la demo sirven para verificar el flujo. Las métricas se calculan aparte con películas reales reservadas. La cadencia automática del generador es independiente de TMDb.
 
-Para un modelo versionado, pasar `--model resultados/ruta_a_v1/modelo.joblib` al servicio y `--examples resultados/ruta_a_v1/ejemplos_demo.json` al generador. Los binarios joblib deben provenir de este proyecto y ejecutarse con versiones compatibles con las registradas en `validacion.json`.
+El servicio y el generador usan por defecto `resultados/ruta_a_v3/`, entrenado con películas extra de la caché y con predicción selectiva:
+
+```powershell
+python entrenar.py --data datos_actualizados/ruta_a/cobertura/tmdb/peliculas_elegibles.csv --out resultados/ruta_a_v3 --ampliar
+python -m experimentos.selectiva --model resultados/ruta_a_v3
+```
+
+La predicción selectiva elige, con predicciones fuera de muestra de 2017-2021, el margen alrededor del corte desde el cual el modelo acierta al menos 70 %. Dentro de ese margen el panel muestra «Dudoso: no se pronuncia». Toda cifra de exactitud debe informarse junto con su cobertura (`selectiva.json`). Para otra versión, pasar `--model resultados/ruta_a_v1/modelo.joblib` al servicio y `--examples resultados/ruta_a_v1/ejemplos_demo.json` al generador. Los binarios joblib deben provenir de este proyecto y ejecutarse con versiones compatibles con las registradas en `validacion.json`.
 
 ## Archivos de evidencia
 
@@ -94,10 +149,13 @@ Para un modelo versionado, pasar `--model resultados/ruta_a_v1/modelo.joblib` al
 | `peliculas_elegibles.csv` | Filas con presupuesto y recaudación positivos, etiqueta provisional y partición. |
 | `calidad.json`, `muestra.json`, `plan.json`, `progreso.json` | Cobertura, exclusiones, errores, candidatos, versión del catálogo y tiempos. El censo omite plan y progreso al ensamblar detalles ya disponibles. |
 | `validacion.json`, `prueba.json`, `cv_*.csv` | Comparación de modelos, evaluación temporal interna, métricas e incertidumbre. |
+| `resultados/ruta_a_v3/selectiva.json` | Corte, margen de abstención, cobertura y exactitud de la predicción selectiva. |
+| `resultados/ruta_a_v3/informe/` | Gráficos y tablas del análisis final que usa el informe técnico. |
+| `resultados/bloques_historial_ampliado_v3/` | Aporte medido de cada bloque de variables, con y sin películas extra. |
 | `documentacion/diccionario.md` | Definiciones, tipos, unidades y uso de columnas. |
 | `output/pdf/` | Informe técnico y resumen ejecutivo con los resultados finales. |
-| `output/word/Informe_tecnico_peliculas_compacto.docx` | Informe técnico editable con índice enlazado. |
-| `output/presentacion/` | Presentación de la corrida exploratoria. |
+| `historico/entrega_v1/` | Informe, presentación y generadores de la primera entrega (modelo v1). Solo como referencia. |
+| `documentacion/guia_defensa.md` | Guion de la exposición, recorrido de la demo y respuestas a preguntas probables. |
 | `historico/revisiones_finalml/` | Word anterior, borradores de presentación y herramientas de revisión archivadas. |
 
 Datos y credenciales quedan excluidos de Git. Para una entrega académica, respalda las evidencias permitidas según las condiciones de la fuente.

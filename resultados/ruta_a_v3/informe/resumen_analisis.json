@@ -1,0 +1,438 @@
+{
+  "eda": {
+    "rows": 4089,
+    "years": [
+      2008,
+      2021
+    ],
+    "success_rate": 0.4360479334800685,
+    "success_by_year": {
+      "2008": 0.3118279569892473,
+      "2009": 0.3656387665198238,
+      "2010": 0.43037974683544306,
+      "2011": 0.4479166666666667,
+      "2012": 0.42318059299191374,
+      "2013": 0.46867167919799496,
+      "2014": 0.4648241206030151,
+      "2015": 0.4666666666666667,
+      "2016": 0.43373493975903615,
+      "2017": 0.4701298701298701,
+      "2018": 0.4623287671232877,
+      "2019": 0.4591194968553459,
+      "2020": 0.27586206896551724,
+      "2021": 0.29357798165137616
+    },
+    "top_correlations": [
+      {
+        "a": "películas previas dirección",
+        "b": "títulos previos dirección",
+        "rho": 0.9940817752577843
+      },
+      {
+        "a": "películas previas productora",
+        "b": "títulos previos productora",
+        "rho": 0.9866338033560834
+      },
+      {
+        "a": "películas previas elenco",
+        "b": "títulos previos elenco",
+        "rho": 0.8671988603556487
+      },
+      {
+        "a": "entregas previas franquicia",
+        "b": "éxito previo franquicia",
+        "rho": 0.7769458046483847
+      },
+      {
+        "a": "películas previas productora",
+        "b": "títulos previos elenco",
+        "rho": 0.5965030652937117
+      },
+      {
+        "a": "títulos previos elenco",
+        "b": "títulos previos productora",
+        "rho": 0.5914393733511587
+      }
+    ]
+  },
+  "assumptions": {
+    "vif": [
+      {
+        "variable": "títulos previos dirección",
+        "vif": 20.900896126090732
+      },
+      {
+        "variable": "películas previas dirección",
+        "vif": 20.864377041017047
+      },
+      {
+        "variable": "títulos previos productora",
+        "vif": 9.866496956488103
+      },
+      {
+        "variable": "películas previas productora",
+        "vif": 9.765516933530064
+      },
+      {
+        "variable": "títulos previos elenco",
+        "vif": 4.36527389059185
+      },
+      {
+        "variable": "películas previas elenco",
+        "vif": 3.4002856192416524
+      }
+    ],
+    "vif_max": 20.900896126090732,
+    "logit_linearity_r2": {
+      "log presupuesto": 0.00881185638975579,
+      "duración": 0.8327467332172549,
+      "éxito previo productora": 0.9718040428823792,
+      "éxito previo elenco": 0.8661543890274193,
+      "éxito previo franquicia": 0.7716883085861383,
+      "año": 0.008553003921589641
+    },
+    "residual_years_over_015": [
+      2008,
+      2020,
+      2021
+    ]
+  },
+  "corrections": [
+    {
+      "variant": "modelo_final",
+      "accuracy_2017_2021": 0.6782945736434108,
+      "n": 1032
+    },
+    {
+      "variant": "curvatura_presupuesto",
+      "accuracy_2017_2021": 0.6773255813953488,
+      "n": 1032
+    },
+    {
+      "variant": "sin_conteos_redundantes",
+      "accuracy_2017_2021": 0.6792635658914729,
+      "n": 1032
+    }
+  ],
+  "tuning": {
+    "logistica": {
+      "param": "C (regularización inversa)",
+      "values": [
+        0.1,
+        1.0,
+        10.0
+      ],
+      "validation": [
+        0.652,
+        0.645,
+        0.643
+      ],
+      "fit": [
+        0.679,
+        0.71,
+        0.726
+      ]
+    },
+    "svm_rbf": {
+      "param": "C",
+      "values": [
+        0.25,
+        1.0,
+        4.0
+      ],
+      "validation": [
+        0.645,
+        0.656,
+        0.636
+      ],
+      "fit": [
+        0.689,
+        0.757,
+        0.88
+      ]
+    },
+    "arbol": {
+      "param": "profundidad máxima",
+      "values": [
+        3,
+        6,
+        10
+      ],
+      "validation": [
+        0.629,
+        0.635,
+        0.621
+      ],
+      "fit": [
+        0.647,
+        0.679,
+        0.726
+      ]
+    },
+    "random_forest": {
+      "param": "profundidad máxima",
+      "values": [
+        5.0,
+        10.0
+      ],
+      "validation": [
+        0.621,
+        0.648
+      ],
+      "fit": [
+        0.626,
+        0.709
+      ]
+    },
+    "gradient_boosting": {
+      "param": "n.º de estimadores",
+      "values": [
+        60,
+        120
+      ],
+      "validation": [
+        0.654,
+        0.647
+      ],
+      "fit": [
+        0.68,
+        0.703
+      ]
+    },
+    "adaboost": {
+      "param": "tasa de aprendizaje",
+      "values": [
+        0.25,
+        1.0
+      ],
+      "validation": [
+        0.651,
+        0.657
+      ],
+      "fit": [
+        0.645,
+        0.667
+      ]
+    },
+    "folds": {
+      "Regresión logística": [
+        0.677,
+        0.658,
+        0.733,
+        0.525,
+        0.668
+      ],
+      "SVM RBF": [
+        0.658,
+        0.632,
+        0.751,
+        0.498,
+        0.743
+      ],
+      "Árbol": [
+        0.633,
+        0.64,
+        0.706,
+        0.558,
+        0.64
+      ],
+      "Random Forest": [
+        0.673,
+        0.649,
+        0.741,
+        0.526,
+        0.652
+      ],
+      "Gradient Boosting": [
+        0.663,
+        0.638,
+        0.754,
+        0.543,
+        0.671
+      ],
+      "AdaBoost": [
+        0.643,
+        0.634,
+        0.759,
+        0.561,
+        0.685
+      ]
+    },
+    "fold_years": [
+      2017,
+      2018,
+      2019,
+      2020,
+      2021
+    ]
+  },
+  "blocks_logistic_accuracy": {
+    "Ficha base": {
+      "ampliado": 0.642,
+      "original": 0.632
+    },
+    "Clasificación por edades": {
+      "ampliado": 0.645,
+      "original": 0.641
+    },
+    "Competencia en el estreno": {
+      "ampliado": 0.635,
+      "original": 0.631
+    },
+    "Éxito previo de la franquicia": {
+      "ampliado": 0.67,
+      "original": 0.635
+    },
+    "Éxito previo de la dirección": {
+      "ampliado": 0.646,
+      "original": 0.629
+    },
+    "Éxito previo del elenco": {
+      "ampliado": 0.652,
+      "original": 0.638
+    },
+    "Éxito previo de la productora": {
+      "ampliado": 0.663,
+      "original": 0.638
+    },
+    "Títulos previos de la productora": {
+      "ampliado": 0.646,
+      "original": 0.633
+    },
+    "Modelo final (todos menos competencia)": {
+      "ampliado": 0.666,
+      "original": 0.628
+    }
+  },
+  "selective": {
+    "target_accuracy": 0.7,
+    "threshold": 0.41206425055174356,
+    "margin": 0.055,
+    "rule": "Responde solo si |puntaje - 0.412| >= 0.055; si no, \"dudoso\".",
+    "selection_2017_2021": {
+      "n": 1032,
+      "answered": 864,
+      "coverage": 0.8372093023255814,
+      "correct": 606,
+      "accuracy": 0.7013888888888888,
+      "accuracy_wilson_95": [
+        0.6700362955408737,
+        0.7309586056164131
+      ],
+      "accuracy_all": 0.6686046511627907
+    },
+    "check_2022": {
+      "n": 75,
+      "answered": 59,
+      "coverage": 0.7866666666666666,
+      "correct": 44,
+      "accuracy": 0.7457627118644068,
+      "accuracy_wilson_95": [
+        0.6220385597107273,
+        0.839440224267631
+      ],
+      "accuracy_all": 0.6933333333333334
+    },
+    "notes": [
+      "El margen se eligió solo con 2017-2021 fuera de muestra.",
+      "El corte del modelo se eligió con 2022, así que la verificación en 2022 es algo optimista.",
+      "La exactitud se refiere a las películas respondidas; la cobertura indica cuántas son."
+    ]
+  },
+  "costs": {
+    "n": 214,
+    "positives": 96,
+    "false_positive": 31,
+    "false_negative": 36,
+    "true_positive": 60,
+    "true_negative": 87,
+    "scenarios": [
+      {
+        "costo_fn_vs_fp": 1,
+        "modelo": 67,
+        "aprobar_todas": 118,
+        "rechazar_todas": 96
+      },
+      {
+        "costo_fn_vs_fp": 2,
+        "modelo": 103,
+        "aprobar_todas": 118,
+        "rechazar_todas": 192
+      }
+    ]
+  },
+  "costs_v1": {
+    "n": 214,
+    "positives": 96,
+    "false_positive": 34,
+    "false_negative": 54,
+    "true_positive": 42,
+    "true_negative": 84,
+    "scenarios": [
+      {
+        "costo_fn_vs_fp": 1,
+        "modelo": 88,
+        "aprobar_todas": 118,
+        "rechazar_todas": 96
+      },
+      {
+        "costo_fn_vs_fp": 2,
+        "modelo": 142,
+        "aprobar_todas": 118,
+        "rechazar_todas": 192
+      }
+    ]
+  },
+  "coefficients_top10": [
+    {
+      "feature": "genre__genre_Documentary",
+      "coefficient": 0.441,
+      "odds_ratio": 1.554
+    },
+    {
+      "feature": "cat__age_certification_AU:MA 15+",
+      "coefficient": 0.435,
+      "odds_ratio": 1.545
+    },
+    {
+      "feature": "cat__age_certification_SE:15",
+      "coefficient": -0.432,
+      "odds_ratio": 0.649
+    },
+    {
+      "feature": "cat__age_certification_DE:18",
+      "coefficient": -0.429,
+      "odds_ratio": 0.651
+    },
+    {
+      "feature": "cat__original_language_fr",
+      "coefficient": -0.428,
+      "odds_ratio": 0.652
+    },
+    {
+      "feature": "cat__first_country_(faltante)",
+      "coefficient": -0.409,
+      "odds_ratio": 0.664
+    },
+    {
+      "feature": "num__company_success_rate",
+      "coefficient": 0.407,
+      "odds_ratio": 1.502
+    },
+    {
+      "feature": "cat__first_country_IT",
+      "coefficient": -0.395,
+      "odds_ratio": 0.674
+    },
+    {
+      "feature": "cat__original_language_ko",
+      "coefficient": 0.387,
+      "odds_ratio": 1.472
+    },
+    {
+      "feature": "cat__first_country_GB",
+      "coefficient": 0.384,
+      "odds_ratio": 1.468
+    }
+  ]
+}
