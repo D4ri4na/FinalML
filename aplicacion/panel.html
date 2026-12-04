@@ -1,0 +1,483 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#d82b1d">
+<title>Taquilla en vivo | FinalML</title>
+<style>
+:root{color-scheme:light;--ink:#181216;--red:#d82b1d;--red-dark:#a82117;--paper:#f4edf8;--muted:#594952;--line:#e3d7e5;--warm:#9e3d26;--white:#fff}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.55 Arial,"Segoe UI",sans-serif}
+h1,h2,h3,p,dl,dd{margin:0}
+a{color:inherit}
+a:focus-visible,summary:focus-visible{outline:3px solid var(--red);outline-offset:4px}
+.wrap{width:min(1160px,calc(100% - 88px));margin-inline:auto}
+.hero{background:#fff;border-top:7px solid var(--red);border-bottom:1px solid var(--line)}
+.top{min-height:59px;display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:12px;font-size:1.03rem;font-weight:700}
+.brand::before{content:"";width:19px;height:15px;border:2px solid var(--red);border-top:5px solid var(--red);border-radius:2px;transform:rotate(-8deg)}
+.status{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:.84rem;font-weight:700}
+.status::before{content:"";width:8px;height:8px;background:#287454;border-radius:50%;box-shadow:0 0 0 4px #28745424}
+.status[data-tone=warn]::before{background:var(--red);box-shadow:0 0 0 4px #d82b1d24}
+.intro{display:grid;grid-template-columns:minmax(0,1.48fr) minmax(250px,.82fr);gap:42px;align-items:center;padding-block:28px 37px}
+.intro h1{font:900 clamp(2.6rem,5.15vw,4.35rem)/.98 Georgia,"Times New Roman",serif;letter-spacing:-.065em;max-width:760px}
+.intro h1::before{content:"";display:block;background:var(--red);width:78px;height:4px;margin-bottom:16px}
+.intro p{max-width:57ch;margin-top:14px;color:var(--muted);font-size:clamp(.98rem,1.55vw,1.12rem)}
+.rule{position:relative;background:var(--red-dark);color:#fff;border-radius:5px;padding:19px 22px 20px;box-shadow:6px 6px 0 #eadbed}
+.rule::before{content:"";display:block;height:4px;margin-bottom:12px;background:repeating-linear-gradient(125deg,#fff 0 6px,transparent 6px 12px)}
+.rule h2{color:#fff5f3;font-size:.83rem;letter-spacing:.03em}
+.formula{display:grid;grid-template-columns:auto 1fr;align-items:center;column-gap:12px;font-size:clamp(1.18rem,2vw,1.65rem);font-weight:700;letter-spacing:-.025em;margin-top:6px;line-height:1.2}
+.formula strong{color:#fff;font-size:2.75rem;line-height:1}
+.rule p{font-size:.87rem;margin-top:12px;color:#fff5f3}
+main{padding-block:26px 22px;display:grid;gap:19px}
+.board{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:19px;align-items:start}
+.card{min-width:0;background:#fff;border:1px solid var(--line);border-radius:9px;padding:20px 22px;box-shadow:0 3px 0 #2e123308}
+.card-head{display:flex;align-items:baseline;justify-content:space-between;gap:9px 12px;flex-wrap:wrap;margin-bottom:13px}
+.card h2{font-size:1.22rem;line-height:1.15;letter-spacing:-.018em}
+.meta,.muted{color:var(--muted);font-size:.85rem}
+.decision{background:#fff1ed;border:1px solid #efd8d3;border-left:4px solid var(--red);border-radius:6px;padding:13px 15px;margin-bottom:12px}
+.decision[data-class="0"]{background:#f7f1f9;border-color:#e8ddea;border-left-color:#65526d}
+.decision h3{font:700 clamp(1.3rem,2.38vw,1.95rem)/1.12 Georgia,"Times New Roman",serif;overflow-wrap:anywhere}
+.decision .verdict{font-weight:700;font-size:.93rem;color:var(--red-dark)}
+.decision[data-class="0"] .verdict{color:#4c3853}
+.decision p{margin-top:5px;color:var(--muted);font-size:.89rem}
+.facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:12px}
+.fact{min-width:0;border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.fact dt,.feature-list dt{font-size:.77rem;color:var(--muted)}
+.fact dd{font-size:clamp(.93rem,1.65vw,1.2rem);font-weight:700;overflow-wrap:anywhere}
+#alerts,#drift-alert{color:var(--warm);background:#fff3eb;border:1px solid #f1d9ca;border-radius:9px;padding:7px 11px;margin:8px 0;font-size:.85rem}
+#alerts{padding-left:29px}
+#alerts:empty,#drift-alert:empty{display:none}
+details{border-top:1px solid var(--line);margin-top:11px;padding-top:10px}
+summary{cursor:pointer;font-size:.88rem;font-weight:700;color:var(--red-dark)}
+.feature-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px 12px;margin-top:9px}
+.feature-list dd{font-size:.87rem;overflow-wrap:anywhere}
+.technical{font-size:.81rem;color:var(--muted);margin-top:9px}
+.technical:empty{display:none}
+.meter{display:flex;height:10px;background:var(--paper);border-radius:99px;overflow:hidden;margin:13px 0 12px}
+.meter span{width:0;transition:width .2s ease}
+.yes{background:var(--red)}.no{background:#674f70}.rejected{background:#ba8a69}
+.legend{display:grid;gap:7px}
+.legend div{display:grid;grid-template-columns:11px 1fr auto;align-items:center;gap:8px;font-size:.88rem}
+.legend i{width:8px;height:8px;border-radius:50%}
+.legend strong,.latency strong{font-variant-numeric:tabular-nums}
+.latency{display:flex;justify-content:space-between;gap:8px;align-items:baseline;border-top:1px solid var(--line);margin-top:13px;padding-top:10px}
+.latency strong{font-size:1.03rem}
+.flow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;list-style:none;padding:0;margin:0;background:#f9f4fa;border:1px solid var(--line);border-radius:8px}
+.flow li{padding:12px 17px;color:var(--muted);font-size:.85rem}
+.flow li+li{border-left:1px solid var(--line)}
+.flow strong{display:block;color:var(--red-dark);font-size:.88rem;margin-bottom:1px}
+.table-wrap{overflow:auto}
+table{width:100%;border-collapse:collapse;text-align:left}
+th{background:#f5edf7;color:var(--muted);font-size:.77rem;white-space:nowrap}
+th,td{padding:9px 11px;border-bottom:1px solid var(--line)}
+td{font-size:.85rem}
+td:nth-child(1),td:nth-child(4),td:nth-child(5){white-space:nowrap}
+tbody tr:last-child td{border-bottom:0}
+.result{display:inline-block;white-space:nowrap;border-radius:6px;padding:2px 7px;font-size:.79rem;font-weight:700}
+.result[data-class="1"]{background:#fbe5e1;color:var(--red-dark)}
+.result[data-class="0"]{background:#f2e8f5;color:#4c3853}
+.result[data-class=rejected]{background:#f8e8df;color:#8d4526}
+.empty{padding:14px;color:var(--muted);text-align:center}
+.evaluation{border-top:2px solid var(--red);margin-top:15px;padding-top:12px}
+.evaluation h3{font:700 1.18rem/1.12 Georgia,"Times New Roman",serif}
+.evaluation p{margin-top:5px;font-size:.83rem;color:var(--muted)}
+.evaluation dl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:9px}
+.evaluation dl[hidden]{display:none}
+.evaluation dl div{padding:7px 8px;background:#f8f2fa;border:1px solid var(--line);border-radius:5px}
+.evaluation dt{font-size:.71rem;line-height:1.18;color:var(--muted)}
+.evaluation dd{font-size:1.03rem;font-weight:700}
+.button{display:inline-block;border:0;border-radius:6px;background:var(--red-dark);color:#fff;text-decoration:none;padding:.63rem .95rem;font:700 .9rem/1.2 Arial,sans-serif;cursor:pointer}
+.button:hover{background:#852018}
+.button:disabled{opacity:.62;cursor:wait}
+.intro .button{margin-top:14px}
+.manual-layout{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:18px;align-items:start;margin-top:15px}
+.form-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.field{display:grid;gap:4px;font-size:.84rem;font-weight:700}
+.field input{width:100%;min-width:0;border:1px solid #cdbdce;border-radius:6px;background:#fff;padding:.48rem .55rem;font:inherit;font-weight:400;color:var(--ink)}
+.field input:focus-visible,.button:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+.genre-options{margin-top:8px;display:flex;gap:6px;flex-wrap:wrap}
+.genre-options label{display:flex;align-items:center;gap:4px;font-size:.79rem;border:1px solid var(--line);border-radius:5px;padding:2px 6px;background:#f9f5fa}
+input[type=checkbox]{accent-color:var(--red-dark)}
+.optional-fields{margin-top:10px}
+.manual-actions{display:flex;align-items:center;gap:10px;margin-top:13px}
+.manual-actions p{font-size:.83rem;color:var(--warm)}
+.manual-preview{background:#f7f0f8;border:1px solid var(--line);border-radius:7px;padding:13px;overflow-wrap:anywhere}
+.manual-preview p+p{margin-top:6px}
+.manual-preview h3{font:700 clamp(1.2rem,2vw,1.55rem)/1.15 Georgia,serif}
+.manual-preview .verdict{color:var(--red-dark);font-weight:700}
+footer{color:var(--muted);font-size:.78rem}
+@media(max-width:830px){.wrap{width:min(100% - 40px,1160px)}.intro{column-gap:24px}.card{padding:17px 18px}}
+@media(max-width:660px){.intro,.board,.manual-layout{grid-template-columns:1fr}.intro{gap:18px;padding-block:24px}.top{padding-block:9px;min-height:55px}main{padding-top:15px;gap:14px}.board{gap:14px}.flow{grid-template-columns:1fr}.flow li+li{border-left:0;border-top:1px solid var(--line)}.flow li{padding:8px 12px}}
+@media(max-width:390px){.form-fields{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){.meter span{transition:none}}
+</style>
+</head>
+<body>
+<header class="hero">
+  <div class="wrap">
+    <div class="top"><span class="brand">Taquilla en vivo</span><span id="status" class="status" role="status">Conectando con el servicio</span></div>
+    <div class="intro">
+      <div>
+        <h1>¿Duplicará su presupuesto?</h1>
+        <p>El modelo recibe la ficha de producción de una película y estima si su recaudación mundial llegará al doble del presupuesto.</p>
+        <a class="button" href="#cargar-ficha">Probar mi película</a>
+      </div>
+      <aside class="rule" aria-labelledby="rule-heading">
+        <h2 id="rule-heading">Meta de recaudación mundial</h2>
+        <div class="formula"><strong>2×</strong><span>el presupuesto</span></div>
+        <p>Con un presupuesto de USD 20 millones, la meta es USD 40 millones.</p>
+      </aside>
+    </div>
+  </div>
+</header>
+<main class="wrap">
+  <div class="board">
+    <section class="card" aria-labelledby="recent-heading">
+      <div class="card-head"><h2 id="recent-heading">Última predicción del flujo</h2><span class="meta" id="latest-meta"></span></div>
+      <div class="decision" id="decision">
+        <h3 id="movie-title">Esperando una ficha</h3>
+        <p class="verdict" id="prediction"></p>
+        <p id="prediction-summary">La estimación aparecerá cuando el servicio reciba una ficha válida.</p>
+      </div>
+      <dl class="facts">
+        <div class="fact"><dt>Presupuesto informado</dt><dd id="last-budget">—</dd></div>
+        <div class="fact"><dt>Meta de recaudación</dt><dd id="last-target">—</dd></div>
+      </dl>
+      <ul id="alerts"></ul>
+      <details id="technical" hidden>
+        <summary>Ver ficha y puntaje del modelo</summary>
+        <dl class="feature-list" id="details"></dl>
+        <p class="technical" id="score"></p>
+        <p class="technical" id="sensitivity"></p>
+      </details>
+    </section>
+    <section class="card" aria-labelledby="counts-heading">
+      <div class="card-head"><h2 id="counts-heading">Actividad reciente</h2><span id="total" class="meta">0 envíos</span></div>
+      <div class="meter" aria-hidden="true"><span id="bar1" class="yes"></span><span id="bar0" class="no"></span><span id="barRejected" class="rejected"></span></div>
+      <div class="legend">
+        <div><i class="yes" aria-hidden="true"></i><span>Prevé alcanzar la meta</span><strong id="count1">0</strong></div>
+        <div><i class="no" aria-hidden="true"></i><span>Prevé quedar por debajo</span><strong id="count0">0</strong></div>
+        <div><i class="rejected" aria-hidden="true"></i><span>Fichas rechazadas</span><strong id="countRejected">0</strong></div>
+      </div>
+      <div class="latency"><span class="muted">Latencia p95 de procesamiento</span><strong id="latency">—</strong></div>
+      <p class="muted" id="latency-context"></p>
+      <p id="drift-alert" role="status"></p>
+      <div class="evaluation" id="evaluation">
+        <h3>¿Qué tan confiable es?</h3>
+        <p id="evaluation-context">Consultando la evaluación del modelo.</p>
+        <dl id="evaluation-metrics" hidden>
+          <div><dt>F1 macro</dt><dd id="test-f1"></dd></div>
+          <div><dt>F1 de la clase mayoritaria</dt><dd id="baseline-f1"></dd></div>
+          <div><dt>Aciertos cuando predijo que sí</dt><dd id="positive-precision"></dd></div>
+        </dl>
+        <p id="evaluation-interpretation"></p>
+      </div>
+    </section>
+  </div>
+  <ul class="flow" aria-label="Cómo funciona la demostración">
+    <li><strong>El generador envía la ficha</strong>Simula películas con presupuesto, duración y otros datos de producción.</li>
+    <li><strong>El modelo calcula la clase</strong>Procesa la ficha y estima si alcanzará la meta comercial.</li>
+    <li><strong>El panel registra el resultado</strong>Muestra cada predicción, los avisos y las fichas rechazadas.</li>
+  </ul>
+  <section class="card" id="cargar-ficha" aria-labelledby="manual-heading">
+    <h2 id="manual-heading">Carga tu propia película</h2>
+    <p class="muted">Ingresa el título, la fecha de estreno y el presupuesto en dólares. Si conoces la duración o los géneros, agrégalos.</p>
+    <div class="manual-layout">
+      <form id="movie-form">
+        <div class="form-fields">
+          <label class="field">Título <input name="title" required maxlength="250" placeholder="Título de la película"></label>
+          <label class="field">Fecha de estreno <input name="release_date" type="date" required min="1900-01-01" max="2100-12-31"></label>
+          <label class="field">Presupuesto (USD) <input name="budget_usd" type="number" inputmode="decimal" min="1" max="2000000000" step="any" required placeholder="20000000"></label>
+          <label class="field">Duración (min) <input name="runtime_minutes" type="number" min="1" max="1440" step="any" placeholder="Opcional"></label>
+        </div>
+        <details>
+          <summary>Agregar géneros y otros datos</summary>
+          <div class="genre-options" id="genre-options" role="group" aria-label="Géneros"></div>
+          <div class="form-fields optional-fields">
+            <label class="field">Idioma original (código) <input name="original_language" maxlength="3" pattern="[a-zA-Z]{2,3}" placeholder="es, en, fr"></label>
+            <label class="field">Países de producción (códigos) <input name="production_countries" pattern="[A-Za-z]{2}([\s,]+[A-Za-z]{2})*" maxlength="120" placeholder="BO, US"></label>
+          </div>
+        </details>
+        <div class="manual-actions"><button type="submit" class="button" id="predict-button">Estimar resultado</button><p id="manual-feedback" role="status"></p></div>
+      </form>
+      <div class="manual-preview" aria-live="polite">
+        <h3 id="manual-title">Tu resultado</h3>
+        <p id="manual-verdict" class="verdict"></p>
+        <p id="manual-target" class="muted">Aparecerá aquí cuando envíes la ficha.</p>
+        <p id="manual-alerts" class="muted"></p>
+      </div>
+    </div>
+  </section>
+  <section class="card" aria-labelledby="history-heading" id="historial">
+    <div class="card-head">
+      <h2 id="history-heading">Historial de recepción</h2>
+      <span class="meta" id="version"></span>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th scope="col">Hora local</th><th scope="col">Película</th><th scope="col">Predicción</th><th scope="col">Presupuesto</th><th scope="col">Latencia</th><th scope="col">Aviso</th></tr></thead>
+        <tbody id="history"><tr><td class="empty" colspan="6">Las fichas aparecerán aquí a medida que lleguen.</td></tr></tbody>
+      </table>
+    </div>
+  </section>
+  <footer>Indicador académico de taquilla. La meta excluye gastos de marketing y distribución. This product uses the TMDB API but is not endorsed or certified by TMDB.</footer>
+</main>
+<script>
+const element = id => document.getElementById(id);
+const money = new Intl.NumberFormat('es-BO', {style:'currency', currency:'USD', maximumFractionDigits:0});
+const time = new Intl.DateTimeFormat('es-BO', {timeZone:'America/La_Paz', timeStyle:'medium'});
+const decimal = new Intl.NumberFormat('es-BO', {maximumFractionDigits:3});
+const percent = new Intl.NumberFormat('es-BO', {style:'percent', maximumFractionDigits:1});
+const modelNames = {arbol:'Árbol de decisión', adaboost:'AdaBoost', logistica:'Regresión logística',
+  random_forest:'Random Forest', gradient_boosting:'Gradient Boosting', svm_rbf:'SVM', mayoria:'Clase mayoritaria'};
+const featureNames = {
+  Action:'Acción', Adventure:'Aventura', Animation:'Animación', Comedy:'Comedia', Crime:'Crimen',
+  Documentary:'Documental', Drama:'Drama', Family:'Familiar', Fantasy:'Fantasía', History:'Historia',
+  Horror:'Terror', Music:'Música', Mystery:'Misterio', Romance:'Romance', 'Science Fiction':'Ciencia ficción',
+  'TV Movie':'Película para TV', Thriller:'Suspenso', War:'Bélica', Western:'Wéstern'
+};
+const outcome = label => label === 1 ? 'Prevé alcanzar la meta' : 'Prevé quedar por debajo';
+const languageNames = new Intl.DisplayNames(['es'], {type:'language'});
+const countryNames = new Intl.DisplayNames(['es'], {type:'region'});
+let latestEventId;
+let latestHistoryId;
+let manualRetry;
+
+function node(tag, text = '') {
+  const item = document.createElement(tag);
+  item.textContent = text;
+  return item;
+}
+
+function state(label, warning = false) {
+  const status = element('status');
+  if (status.textContent !== label) status.textContent = label;
+  status.dataset.tone = warning ? 'warn' : 'ok';
+}
+
+function setupManualEntry() {
+  const form = element('movie-form');
+  for (const [code, value] of Object.entries(featureNames)) {
+    const check = node('input');
+    check.type = 'checkbox';
+    check.name = 'genres';
+    check.value = code;
+    const label = node('label');
+    label.append(check, node('span', value));
+    element('genre-options').append(label);
+  }
+  form.addEventListener('submit', async event => {
+    event.preventDefault();
+    const button = element('predict-button');
+    const feedback = element('manual-feedback');
+    if (button.disabled) return;
+    const fields = new FormData(form);
+    const title = fields.get('title').trim();
+    if (!title) {
+      feedback.textContent = 'Escribe el título de la película.';
+      return;
+    }
+    const record = {
+      release_date: fields.get('release_date'),
+      budget_usd: Number(fields.get('budget_usd')),
+      runtime_minutes: fields.get('runtime_minutes') ? Number(fields.get('runtime_minutes')) : null,
+      genres: fields.getAll('genres').join('|') || null,
+      original_language: fields.get('original_language').trim().toLowerCase() || null,
+      production_countries: fields.get('production_countries').trim().toUpperCase().split(/[\s,]+/).join('|') || null
+    };
+    const request = {title, record, source:'manual'};
+    const signature = JSON.stringify(request);
+    if (manualRetry?.signature !== signature) manualRetry = {signature, id:crypto.randomUUID()};
+    button.disabled = true;
+    feedback.textContent = 'Calculando la estimación…';
+    try {
+      const response = await fetch('/api/predecir', {
+        method:'POST', headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({...request, event_id:manualRetry.id}), signal:AbortSignal.timeout(8000)
+      });
+      const result = await response.json();
+      if (response.status >= 500) {
+        feedback.textContent = 'El servicio no pudo registrar la ficha. Puedes volver a intentar.';
+        return;
+      }
+      manualRetry = undefined;
+      if (!response.ok || result.status !== 'accepted') {
+        feedback.textContent = result.error ?? 'Revisa los datos de la ficha.';
+        return;
+      }
+      element('manual-title').textContent = result.title ?? title;
+      element('manual-verdict').textContent = outcome(result.prediction);
+      element('manual-target').textContent = 'Presupuesto ' + money.format(record.budget_usd)
+        + ' · Meta de recaudación ' + money.format(2 * record.budget_usd);
+      element('manual-alerts').textContent = (result.alerts ?? []).join(' ');
+      feedback.textContent = result.title && result.source === 'manual'
+        ? 'Ficha registrada en el historial.'
+        : 'Reinicia la demo para que el historial guarde los títulos de las fichas nuevas.';
+    } catch {
+      feedback.textContent = 'No se pudo confirmar el envío. Puedes volver a intentar.';
+    } finally {
+      button.disabled = false;
+    }
+  });
+}
+
+function renderPrediction(last) {
+  if (!last) {
+    if (!latestEventId) return;
+    latestEventId = undefined;
+    delete element('decision').dataset.class;
+    element('movie-title').textContent = 'Esperando una ficha';
+    element('prediction').textContent = '';
+    element('prediction-summary').textContent = 'La estimación aparecerá cuando el servicio reciba una ficha válida.';
+    element('latest-meta').textContent = '';
+    element('last-budget').textContent = '—';
+    element('last-target').textContent = '—';
+    element('alerts').replaceChildren();
+    element('technical').hidden = true;
+    return;
+  }
+  if (last.event_id === latestEventId) return;
+  latestEventId = last.event_id;
+  const r = last.record;
+  const reached = last.prediction === 1;
+  element('decision').dataset.class = last.prediction;
+  element('movie-title').textContent = last.title ?? 'Ficha antigua sin título';
+  element('prediction').textContent = outcome(last.prediction);
+  element('prediction-summary').textContent = reached
+    ? 'El modelo estima una recaudación de al menos dos veces el presupuesto.'
+    : 'El modelo estima una recaudación inferior a dos veces el presupuesto.';
+  element('latest-meta').textContent = (last.source === 'simulacion' ? 'Ficha simulada' : 'Ficha recibida')
+    + ' · ' + time.format(new Date(last.received_at));
+  element('last-budget').textContent = money.format(r.budget_usd);
+  element('last-target').textContent = money.format(2 * r.budget_usd);
+  element('alerts').replaceChildren(...(last.alerts ?? []).map(alert => node('li', alert)));
+  const fields = [
+    ['Duración', r.runtime_minutes ? r.runtime_minutes + ' min' : 'Faltante'],
+    ['Fecha de estreno', r.release_date],
+    ['Géneros', r.genres?.split('|').map(genre => featureNames[genre] ?? genre).join(', ') ?? 'Sin datos'],
+    ['Países de producción', r.production_countries?.split('|').map(country => countryNames.of(country)).join(', ') ?? 'Sin datos'],
+    ['Idioma original', r.original_language ? languageNames.of(r.original_language) : 'Sin datos'],
+    ['Personas del elenco registradas', r.cast_ids?.split('|').length ?? 'Sin datos'],
+    ['Directores registrados', r.director_ids?.split('|').length ?? 'Sin datos']
+  ];
+  element('details').replaceChildren(...fields.map(([label, value]) => {
+    const group = node('div');
+    group.append(node('dt', label), node('dd', value));
+    return group;
+  }));
+  element('score').textContent = Number.isFinite(last.score) && Number.isFinite(last.threshold)
+    ? 'Puntaje interno ' + decimal.format(last.score) + ' · corte de clasificación ' + decimal.format(last.threshold)
+      + '. La fiabilidad se estima con los resultados de prueba.'
+    : '';
+  const sensitivity = Object.entries(last.sensitivity ?? {})
+    .map(([label, delta]) => label + ' (' + (delta > 0 ? '+' : '') + decimal.format(delta) + ')');
+  element('sensitivity').textContent = sensitivity.length
+    ? 'Variación del puntaje al cambiar un dato por vez: ' + sensitivity.join(' · ')
+    : '';
+  element('technical').hidden = false;
+}
+
+function renderHistory(events) {
+  if (!events.length) {
+    if (!latestHistoryId) return;
+    latestHistoryId = undefined;
+    const cell = node('td', 'Las fichas aparecerán aquí a medida que lleguen.');
+    cell.className = 'empty';
+    cell.colSpan = 6;
+    const row = node('tr');
+    row.append(cell);
+    element('history').replaceChildren(row);
+    return;
+  }
+  if (events[0].event_id === latestHistoryId) return;
+  latestHistoryId = events[0].event_id;
+  element('history').replaceChildren(...events.slice(0,20).map(event => {
+    const accepted = event.status === 'accepted';
+    const result = node('span', accepted ? outcome(event.prediction) : 'Rechazada');
+    result.className = 'result';
+    result.dataset.class = accepted ? event.prediction : 'rejected';
+    const resultCell = node('td');
+    resultCell.append(result);
+    const titleCell = node('td', event.title ?? '—');
+    if (event.source === 'manual') {
+      titleCell.append(node('br'), node('small', 'Carga manual'));
+    }
+    const row = node('tr');
+    row.append(node('td', time.format(new Date(event.received_at))), titleCell, resultCell,
+      node('td', event.record ? money.format(event.record.budget_usd) : '—'),
+      node('td', Number.isFinite(event.latency_ms) ? decimal.format(event.latency_ms) + ' ms' : '—'),
+      node('td', event.error ?? (event.alerts?.join(' ') || '—')));
+    return row;
+  }));
+}
+
+function renderEvaluation(evaluation) {
+  element('evaluation-metrics').hidden = !evaluation;
+  if (!evaluation) {
+    element('evaluation-context').textContent = evaluation === undefined
+      ? 'Reinicia el servicio y el generador para cargar los títulos y las métricas de prueba.'
+      : 'Este modelo no tiene métricas de prueba disponibles.';
+    element('evaluation-interpretation').textContent = '';
+    return;
+  }
+  const {years, n, exploratory, recognized_positive, predicted_positive, actual_positive} = evaluation;
+  const period = years.length < 2 ? years.join('') : years[0] + '–' + years.at(-1);
+  element('evaluation-context').textContent = (exploratory ? 'Prueba exploratoria' : 'Prueba reservada')
+    + ' de ' + n + ' películas' + (period ? ' (' + period + ').' : '.');
+  element('test-f1').textContent = decimal.format(evaluation.f1_macro);
+  element('baseline-f1').textContent = decimal.format(evaluation.baseline_f1_macro);
+  element('positive-precision').textContent = predicted_positive ? percent.format(recognized_positive / predicted_positive) : '—';
+  element('evaluation-interpretation').textContent = 'El F1 resume ambas clases. Detectó ' + recognized_positive
+    + ' de ' + actual_positive + ' películas que alcanzaron la meta. Estas cifras describen la muestra de prueba.';
+}
+
+function render(data) {
+  const events = data.events.filter(event => event.version === data.version);
+  const accepted = events.filter(event => event.status === 'accepted');
+  const flow = events.filter(event => event.source !== 'manual');
+  const recent = flow[0];
+  const stale = recent && Date.now() - Date.parse(recent.received_at) > 12000;
+  state(stale ? 'Pausa en la recepción' : recent ? 'Recibiendo fichas' : 'Esperando al generador', Boolean(stale));
+  element('version').textContent = (modelNames[data.model] ?? data.model) + ' · versión ' + data.version;
+  element('total').textContent = events.length + (events.length === 1 ? ' envío reciente' : ' envíos recientes');
+  const hits = accepted.filter(event => event.prediction === 1).length;
+  const counts = {1:hits, 0:accepted.length - hits, Rejected:events.length - accepted.length};
+  for (const [key,count] of Object.entries(counts)) {
+    element('count' + key).textContent = count;
+    element('bar' + key).style.width = (events.length ? 100 * count / events.length : 0) + '%';
+  }
+  const monitoring = data.monitoring;
+  const hasLatency = Number.isFinite(monitoring?.p95_latency_ms);
+  element('latency').textContent = hasLatency ? decimal.format(monitoring.p95_latency_ms) + ' ms' : '—';
+  element('latency-context').textContent = hasLatency
+    ? 'Calculado sobre ' + monitoring.latency_n + ' predicciones del modelo actual.'
+    : '';
+  const labels = {budget_usd:'presupuestos', runtime_minutes:'duraciones'};
+  const shifts = Object.entries(monitoring?.drift_indicators ?? {})
+    .filter(([, item]) => item.alert)
+    .map(([key, item]) => item.outliers + ' de ' + item.n + ' ' + labels[key] + ' fuera del rango habitual');
+  const drift = shifts.length ? 'Posible cambio en las fichas. ' + shifts.join('. ') + '.' : '';
+  const driftAlert = element('drift-alert');
+  if (driftAlert.textContent !== drift) driftAlert.textContent = drift;
+  renderPrediction(flow.find(event => event.status === 'accepted'));
+  renderHistory(events);
+  renderEvaluation(data.evaluation);
+}
+
+async function update() {
+  try {
+    const response = await fetch('/api/historial', {cache:'no-store', signal:AbortSignal.timeout(2500)});
+    if (!response.ok) throw new Error('Servicio no disponible');
+    render(await response.json());
+  } catch {
+    state('Servicio sin conexión', true);
+  }
+  setTimeout(update, 1500);
+}
+setupManualEntry();
+update();
+</script>
+</body>
+</html>

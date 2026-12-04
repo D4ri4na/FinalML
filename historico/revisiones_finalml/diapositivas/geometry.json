@@ -1,0 +1,48 @@
+{
+  "finding_count": 0,
+  "findings": [],
+  "slide_count": 6,
+  "slide_size_in": [
+    13.3333,
+    7.5
+  ],
+  "speaker_notes_slides_checked": 6,
+  "warning_count": 5,
+  "warnings": [
+    {
+      "character_count": 96,
+      "heading_role": "subtitle",
+      "kind": "presentation_heading_trailing_full_stop",
+      "object_id": "2",
+      "slide": 2
+    },
+    {
+      "character_count": 62,
+      "heading_role": "subtitle",
+      "kind": "presentation_heading_trailing_full_stop",
+      "object_id": "2",
+      "slide": 3
+    },
+    {
+      "character_count": 58,
+      "heading_role": "subtitle",
+      "kind": "presentation_heading_trailing_full_stop",
+      "object_id": "2",
+      "slide": 4
+    },
+    {
+      "character_count": 72,
+      "heading_role": "subtitle",
+      "kind": "presentation_heading_trailing_full_stop",
+      "object_id": "2",
+      "slide": 5
+    },
+    {
+      "character_count": 63,
+      "heading_role": "subtitle",
+      "kind": "presentation_heading_trailing_full_stop",
+      "object_id": "2",
+      "slide": 6
+    }
+  ]
+}
