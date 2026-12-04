@@ -142,7 +142,7 @@ def feature_name(name):
     return FEATURES.get(base, base.replace('_', ' '))
 
 
-def executive_section(validation, test, rule, analysis, v1_test):
+def executive_section(validation, test, rule, analysis, v1_test, p25):
     m, baseline = test['metrics'], test['baseline_metrics']
     (tn, fp), (fn, tp) = m['confusion']
     selective = test['selective']
@@ -160,6 +160,10 @@ def executive_section(validation, test, rule, analysis, v1_test):
             f'<b>Resultado principal.</b> En {m["n"]} películas de 2023 y 2024, posteriores a todo el desarrollo, '
             f'acertó <b>{pct(m["accuracy"])}</b> ({tn + tp} de {m["n"]}). Con la regla selectiva respondió '
             f'{pct(selective["coverage"])} de las películas y acertó <b>{pct(selective["accuracy"])}</b> de esas.',
+            f'<b>Prueba nueva con 2025.</b> Con el modelo congelado y {p25["n"]} estrenos de 2025 que nunca se '
+            f'habían visto, acertó <b>{pct(p25["metrics"]["accuracy"])}</b> y, cuando se pronunció '
+            f'({pct(p25["selective"]["coverage"])}), {pct(p25["selective"]["accuracy"])}. El resultado general se '
+            'sostiene; la meta de 70 % en las respondidas no se repitió.',
             f'<b>Frente a la situación sin modelo.</b> Una regla que siempre dice «no alcanzará» acierta '
             f'{pct(tn / m["n"] + fp / m["n"])} y no detecta ningún éxito. FinalML detecta {tp} de {tp + fn} éxitos, '
             f'y de cada 10 películas que marca como éxito, {one(10 * tp / (tp + fp))} lo son.',
@@ -174,12 +178,12 @@ def executive_section(validation, test, rule, analysis, v1_test):
             'medir el desempeño con cada nuevo año de estrenos.',
         ]),
         p('<i>Nota de transparencia.</i> La prueba 2023-2024 ya se había usado una vez para evaluar la '
-          'primera versión. El modelo final se diseñó solo con datos hasta 2022 y se evaluó una vez en esa '
-          'prueba, pero no es un examen completamente nuevo.'),
+          'primera versión. Por eso se hizo además la prueba con 2025, la única completamente nueva: es la '
+          'cifra más confiable para esperar con películas futuras.'),
     ]
 
 
-def technical(validation, test, rule, analysis, v1_validation, v1_test, quality):
+def technical(validation, test, rule, analysis, v1_validation, v1_test, quality, p25):
     m, baseline = test['metrics'], test['baseline_metrics']
     (tn, fp), (fn, tp) = m['confusion']
     v1m = v1_test['metrics']
@@ -237,7 +241,7 @@ def technical(validation, test, rule, analysis, v1_validation, v1_test, quality)
             ['Versión del informe', 'Diciembre de 2026 · modelo v3'],
         ], [122, 346], cover=True), PageBreak(),
     ]
-    story = cover + executive_section(validation, test, rule, analysis, v1_test)
+    story = cover + executive_section(validation, test, rule, analysis, v1_test, p25)
     story += [
         PageBreak(),
         p('Contenido', 'title'),
@@ -504,12 +508,13 @@ def technical(validation, test, rule, analysis, v1_validation, v1_test, quality)
         figure(ANALYSIS / 'selectiva_cobertura.png', 'Figura 11. Compromiso entre cobertura y exactitud.', 190),
         p('5.4 Criterios de éxito y costo de los errores', 'sub'),
         *table('Tabla 15. Cumplimiento de los criterios de la sección 1', [
-            ['Criterio', 'Resultado en prueba', '¿Cumple?'],
-            ['C1. Superar la mayoría', f'F1 {dec(m["f1_macro"])} frente a {dec(baseline["f1_macro"])}; límite inferior {dec(test["ci"]["delta_vs_majority"][0])}', 'Sí'],
-            ['C2. Al menos 70 % en respondidas', pct(selective['accuracy']), 'Sí'],
-            ['C3. Responder al menos 75 %', pct(selective['coverage']), 'Sí'],
-            ['Exactitud sin abstenerse', pct(m['accuracy']), 'No llega a 70 %'],
-        ], [160, 220, 88]),
+            ['Criterio', 'Prueba 2023-2024', 'Prueba nueva 2025'],
+            ['C1. Superar la mayoría', f'Sí: F1 {dec(m["f1_macro"])} frente a {dec(baseline["f1_macro"])}',
+             f'Sí: F1 {dec(p25["metrics"]["f1_macro"])} frente a {dec(p25["baseline_metrics"]["f1_macro"])}'],
+            ['C2. Al menos 70 % en respondidas', f'Sí: {pct(selective["accuracy"])}', f'No: {pct(p25["selective"]["accuracy"])}'],
+            ['C3. Responder al menos 75 %', f'Sí: {pct(selective["coverage"])}', f'Sí: {pct(p25["selective"]["coverage"])}'],
+            ['Exactitud sin abstenerse', pct(m['accuracy']), pct(p25['metrics']['accuracy'])],
+        ], [160, 154, 154]),
         p('Para traducir los errores a costo se supone que una apuesta fallida (falso positivo) cuesta 1 '
           'unidad y un éxito omitido (falso negativo) cuesta 1 o 2 unidades.'),
         *table('Tabla 16. Costo total de errores en la prueba (unidades relativas)', [
@@ -521,6 +526,29 @@ def technical(validation, test, rule, analysis, v1_validation, v1_test, quality)
         p(f'Con costos iguales, v3 reduce el costo de errores en {pct(1 - costs["scenarios"][0]["modelo"] / costs["scenarios"][0]["rechazar_todas"])} '
           'frente a la mejor regla sin modelo. Si omitir un éxito cuesta el doble, el árbol v1 era peor que '
           'aprobar todas; v3 sigue siendo la opción de menor costo.'),
+        PageBreak(),
+        p('5.5 Prueba prospectiva con estrenos de 2025', 'sub'),
+        p(f'Como la prueba 2023-2024 ya se había mirado con v1, se recolectó una muestra nueva de 2025 con '
+          f'el mismo diseño (franjas de votos y primer estreno teatral mundial). Los cupos iniciales dieron '
+          f'73 películas utilizables, así que <b>antes de evaluar</b> se amplió a todo el catálogo de las franjas '
+          f'de 50 o más votos. Quedaron {p25["n"]} películas. El modelo, el corte y el margen se usaron tal '
+          'como estaban: no se reentrenó ni se ajustó nada.'),
+        *table(f'Tabla 16b. Modelo congelado en {p25["n"]} estrenos de 2025', [
+            ['Métrica', 'FinalML v3', 'Clase mayoritaria'],
+            ['Exactitud', pct(p25['metrics']['accuracy']), pct(p25['baseline_metrics']['accuracy'])],
+            ['F1 macro', dec(p25['metrics']['f1_macro']), dec(p25['baseline_metrics']['f1_macro'])],
+            ['ROC-AUC', dec(p25['metrics']['auc_roc']), '-'],
+            ['Éxitos detectados', f'{p25["metrics"]["confusion"][1][1]} de {sum(p25["metrics"]["confusion"][1])}', '0'],
+            ['Selectiva: responde / acierta', f'{pct(p25["selective"]["coverage"])} / {pct(p25["selective"]["accuracy"])}', '-'],
+        ], [190, 139, 139]),
+        figure(FINAL / 'prueba_2025' / 'prueba_temporal.png', 'Figura 12b. Matriz de confusión y curva ROC en 2025.', 180),
+        p(f'La diferencia de F1 con la mayoría tiene un intervalo del 95 % de [{dec(p25["ci"]["delta_vs_majority"][0])}, '
+          f'{dec(p25["ci"]["delta_vs_majority"][1])}]: el modelo sigue aportando con películas realmente nuevas. '
+          f'La exactitud de {pct(p25["metrics"]["accuracy"])} coincide con lo esperado por la validación interna '
+          f'(67,8 %), lo que indica que el {pct(m["accuracy"])} de 2023-2024 era algo optimista. La regla «dudoso» '
+          f'mantiene la cobertura, pero solo sube la exactitud a {pct(p25["selective"]["accuracy"])}: el margen elegido '
+          'con 2017-2021 no garantiza 70 % en años nuevos. En 2025 la clase positiva fue menos frecuente '
+          f'({pct(sum(p25["metrics"]["confusion"][1]) / p25["n"])}), lo que también eleva la exactitud de la regla de mayoría.'),
         PageBreak(),
         # 6 --------------------------------------------------------------------------------------
         p('6. ' + sections[5], 'title'),
@@ -538,6 +566,7 @@ def technical(validation, test, rule, analysis, v1_validation, v1_test, quality)
             ['v2', '+ historiales de éxito, productoras y clasificación', f'F1 interno 2017-2021: {dec(v2_validation["ranking"][0]["cv_macro_f1"])} (sin prueba)'],
             ['v3', '+ películas 2008-2021 y franquicia; regularización L2', f'F1 interno {dec(ranking["logistica"]["cv_macro_f1"])}; exactitud rodante {pct(rolling)}; prueba {pct(m["accuracy"])}'],
             ['v3 selectiva', '+ abstención cerca del corte', f'Prueba: {pct(selective["accuracy"])} en {pct(selective["coverage"])} de las películas'],
+            ['v3 en 2025', 'Mismo modelo, películas nuevas', f'Exactitud {pct(p25["metrics"]["accuracy"])}; selectiva {pct(p25["selective"]["accuracy"])} en {pct(p25["selective"]["coverage"])}'],
             ['Descartadas', 'Competencia en el estreno, splines del presupuesto', 'Sin mejora (tablas 5 y 7)'],
         ], [70, 190, 208]),
         p('Se aplicaron las tres estrategias clásicas contra el subajuste y el sobreajuste: <b>más datos</b> '
@@ -591,40 +620,43 @@ def technical(validation, test, rule, analysis, v1_validation, v1_test, quality)
             '<b>¿Por qué dividir por fecha?</b> Simula el uso real y respeta el cambio de 2020-2021.',
             '<b>¿Por qué cambió el modelo del árbol a la logística?</b> Con más datos e historiales de éxito, '
             'la logística ganó en 2022 y fue la más estable; el árbol v1 bajó a 58,9 % en la prueba.',
-            '<b>¿La prueba sigue siendo válida?</b> Se usó antes con v1. v3 no usó la prueba para elegir nada, '
-            'pero la evaluación no es completamente nueva; se recomienda una prueba con estrenos de 2025.',
+            '<b>¿La prueba sigue siendo válida?</b> La de 2023-2024 se usó antes con v1, por eso se hizo una '
+            f'prueba nueva con {p25["n"]} estrenos de 2025: {pct(p25["metrics"]["accuracy"])} de exactitud con el modelo congelado.',
             '<b>¿Qué significa «dudoso»?</b> Que el puntaje está tan cerca del corte que el modelo acierta poco.',
             '<b>¿Qué variable pesa más?</b> El éxito previo de la productora, luego la franquicia y la duración.',
             '<b>¿Bagging o boosting?</b> Diferencias menores que la variación entre años; ninguno supera a la logística.',
             '<b>¿El puntaje es una probabilidad?</b> Aproximadamente: el Brier de v3 supera a la referencia.',
             '<b>¿Por qué no se llega a 70 % sin abstenerse?</b> La ficha no contiene marketing, salas ni '
-            'recepción; tras probar todas las variables disponibles el techo medido es cercano a 68 %.',
+            'recepción; tras probar todas las variables disponibles el techo medido es de 66 a 68 %.',
         ]),
         PageBreak(),
         # 10 -------------------------------------------------------------------------------------
         p('10. ' + sections[9], 'title'),
-        p(f'FinalML anticipa con {pct(m["accuracy"])} de exactitud si una película alcanzará el doble de su '
-          f'presupuesto, y con {pct(selective["accuracy"])} cuando se pronuncia ({pct(selective["coverage"])} de '
-          'los casos). Cumple los tres criterios de éxito y supera claramente a la regla de mayoría y a la '
-          'primera versión. La mayor ganancia no vino de un algoritmo más complejo, sino de mejores datos: '
-          'más historia y el desempeño previo de productoras y franquicias. Con la información de la ficha, '
-          'el techo de exactitud está cerca de 68 %; superarlo requiere datos que TMDb no ofrece.'),
+        p(f'FinalML anticipa si una película alcanzará el doble de su presupuesto con una exactitud de '
+          f'{pct(m["accuracy"])} en 2023-2024 y de {pct(p25["metrics"]["accuracy"])} en estrenos de 2025 '
+          'completamente nuevos: unas dos de cada tres películas. En ambas pruebas supera con claridad a la '
+          'regla de mayoría y a la primera versión. La regla «dudoso» cumplió la meta de 70 % en 2023-2024 '
+          f'({pct(selective["accuracy"])}), pero no en 2025 ({pct(p25["selective"]["accuracy"])}), así que esa meta '
+          'no puede darse por garantizada. La mayor ganancia no vino de un algoritmo más complejo, sino de '
+          'mejores datos: más historia y el desempeño previo de productoras y franquicias. Con la información '
+          'de la ficha, el techo de exactitud está cerca de 66-68 %; superarlo requiere datos que TMDb no ofrece.'),
         # 11 -------------------------------------------------------------------------------------
         p('11. ' + sections[10], 'title'),
         *table('Tabla 20. Limitaciones y su impacto', [
             ['Limitación', 'Impacto estimado'],
             ['Información de la ficha', 'Techo de exactitud cercano a 68 % tras probar todas las variables disponibles.'],
             ['Cambio de distribución (2020-2021)', 'F1 de 0,525 en el pliegue 2020 frente a 0,66-0,73 en años normales.'],
-            ['Reutilización de la prueba', 'La prueba 2023-2024 ya se había usado con v1; su cifra puede ser algo optimista.'],
+            ['Reutilización de la prueba', f'La prueba 2023-2024 ya se había usado con v1. La prueba nueva de 2025 dio {pct(p25["metrics"]["accuracy"])} frente a {pct(m["accuracy"])}.'],
+            ['Regla «dudoso» en años nuevos', f'En 2025 acertó {pct(p25["selective"]["accuracy"])} en las respondidas, por debajo de la meta de 70 %.'],
             ['Cobertura de TMDb', 'Sobrerrepresenta títulos visibles: 5 de 600 candidatos con pocos votos frente a 229 de 900 con muchos.'],
             ['Datos retrospectivos', 'Fichas que TMDb pudo corregir después del estreno; disponibilidad previa no verificada.'],
         ], [168, 300]),
         *table('Tabla 21. Hoja de ruta priorizada', [
             ['Prioridad', 'Mejora', 'Esfuerzo', 'Beneficio esperado'],
-            ['1', 'Prueba prospectiva con estrenos 2025 (unas 600 películas)', 'Medio', 'Evaluación sin reutilización'],
-            ['2', 'Modelo reducido sin dirección ni conteos redundantes', 'Bajo', 'Igual exactitud, más interpretable'],
-            ['3', 'Datos de salas y marketing de una fuente adicional', 'Alto', 'Superar el techo de 68 %'],
-            ['4', 'Recalibrar corte y margen cada año', 'Bajo', 'Mantener la cobertura y la exactitud'],
+            ['1', 'Recalibrar corte y margen cada año con el último año conocido', 'Bajo', 'Recuperar la meta de 70 % en las respondidas'],
+            ['2', 'Reentrenar con 2022-2025 incluidos', 'Bajo', 'Historiales de productoras más recientes'],
+            ['3', 'Modelo reducido sin dirección ni conteos redundantes', 'Bajo', 'Igual exactitud, más interpretable'],
+            ['4', 'Datos de salas y marketing de una fuente adicional', 'Alto', 'Superar el techo de 66-68 %'],
         ], [52, 220, 66, 130]),
         p('<b>Monitoreo en producción.</b> El panel ya vigila latencia p95 y entradas fuera de rango. Se '
           'propone además: (1) proporción de casos dudosos, con alerta si supera 25 %; (2) exactitud por '
@@ -641,6 +673,8 @@ def technical(validation, test, rule, analysis, v1_validation, v1_test, quality)
         p('python entrenar.py --data $datos --out resultados/ruta_a_v3 --ampliar', 'code'),
         p('python -m experimentos.selectiva --model resultados/ruta_a_v3', 'code'),
         p('python entrenar.py --data $datos --out resultados/ruta_a_v3 --evaluate-test', 'code'),
+        p('python -m experimentos.prueba_2025 recolectar', 'code'),
+        p('python -m experimentos.prueba_2025 evaluar', 'code'),
         p('python documentacion/analisis_final.py', 'code'),
         p('python documentacion/generar_informes.py', 'code'),
         p(r'.\abrir_demo_local.cmd', 'code'),
@@ -696,6 +730,7 @@ def technical(validation, test, rule, analysis, v1_validation, v1_test, quality)
 def main():
     validation, test = read(FINAL, 'validacion.json'), read(FINAL, 'prueba.json')
     rule, analysis = read(FINAL, 'selectiva.json'), read(ANALYSIS, 'resumen_analisis.json')
+    p25 = read(FINAL / 'prueba_2025', 'prueba_2025.json')
     v1_validation, v1_test = read(V1, 'validacion.json'), read(V1, 'prueba.json')
     quality = read(DATA, 'calidad.json')
     if (test['exploratory'] or validation['winner'] != test['model'] or 'selective' not in test
@@ -703,12 +738,12 @@ def main():
         raise ValueError('La documentación requiere la prueba final de v3 sobre la misma muestra que v1.')
     OUT.mkdir(parents=True, exist_ok=True)
     save('Informe_tecnico_peliculas.pdf', 'Clasificación del desempeño comercial de películas',
-         technical(validation, test, rule, analysis, v1_validation, v1_test, quality))
+         technical(validation, test, rule, analysis, v1_validation, v1_test, quality, p25))
     executive = [
         p('UNIVERSIDAD CATÓLICA BOLIVIANA «SAN PABLO»', 'institution'),
         p('ISW-222 Machine Learning · Proyecto integrador · Ruta A', 'cover_meta'),
         p('Clasificación del desempeño comercial de películas', 'cover_sub'),
-        *executive_section(validation, test, rule, analysis, v1_test),
+        *executive_section(validation, test, rule, analysis, v1_test, p25),
         *table('Particiones', [
             ['Ajuste 2008-2021', 'Validación 2022', 'Prueba 2023-2024'],
             [count(validation['training_rows']), count(validation['validation_rows']), count(test['metrics']['n'])],

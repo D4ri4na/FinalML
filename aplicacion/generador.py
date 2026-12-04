@@ -54,6 +54,8 @@ def main():
         elif scenario == 5:
             print('Pausa simulada. Se reanuda automáticamente.', flush=True)
             time.sleep(3 * args.interval)
+            # La pausa no cuenta como parte del intervalo: el siguiente envío respeta la cadencia.
+            started = time.monotonic()
         request = Request(f'http://127.0.0.1:{args.port}/api/predecir',
                           data=json.dumps({'event_id': str(uuid4()), 'record': record,
                                            'source': 'simulacion', 'title': title}).encode(),

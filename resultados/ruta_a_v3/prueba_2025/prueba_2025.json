@@ -1,0 +1,104 @@
+{
+  "year": 2025,
+  "n": 222,
+  "dataset_sha256": "1038f188c06b25c6a17d521218d1088806b49baf82d09607aee2a5652ce7305c",
+  "model_dataset_sha256": "ec06605ae7318076e3462562350eb8546b2887cfed3bfd3bee6b6923958d0235",
+  "model": "logistica",
+  "threshold": 0.41206425055174356,
+  "margin": 0.055,
+  "metrics": {
+    "n": 222,
+    "accuracy": 0.6621621621621622,
+    "f1_macro": 0.6463090812533192,
+    "balanced_accuracy": 0.6481322455989695,
+    "auc_roc": 0.6984972091026191,
+    "brier": 0.21098841432916227,
+    "confusion": [
+      [
+        97,
+        40
+      ],
+      [
+        35,
+        50
+      ]
+    ],
+    "by_class": {
+      "0": {
+        "precision": 0.7348484848484849,
+        "recall": 0.708029197080292,
+        "f1": 0.7211895910780669,
+        "support": 137
+      },
+      "1": {
+        "precision": 0.5555555555555556,
+        "recall": 0.5882352941176471,
+        "f1": 0.5714285714285714,
+        "support": 85
+      }
+    }
+  },
+  "baseline_metrics": {
+    "n": 222,
+    "accuracy": 0.6171171171171171,
+    "f1_macro": 0.3816155988857939,
+    "balanced_accuracy": 0.5,
+    "auc_roc": 0.5,
+    "brier": 0.23911010348317677,
+    "confusion": [
+      [
+        137,
+        0
+      ],
+      [
+        85,
+        0
+      ]
+    ],
+    "by_class": {
+      "0": {
+        "precision": 0.6171171171171171,
+        "recall": 1.0,
+        "f1": 0.7632311977715878,
+        "support": 137
+      },
+      "1": {
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "support": 85
+      }
+    }
+  },
+  "ci": {
+    "model_f1_macro": [
+      0.5782855102675569,
+      0.7061949877108585
+    ],
+    "delta_vs_majority": [
+      0.19666991138176307,
+      0.32457938882506465
+    ]
+  },
+  "selective": {
+    "answered": 184,
+    "coverage": 0.8288288288288288,
+    "correct": 124,
+    "accuracy": 0.6739130434782609
+  },
+  "by_votes": {
+    "desde_5_votos": {
+      "n": 7,
+      "accuracy": 0.7142857142857143
+    },
+    "desde_50_votos": {
+      "n": 111,
+      "accuracy": 0.7117117117117117
+    },
+    "desde_500_votos": {
+      "n": 104,
+      "accuracy": 0.6057692307692307
+    }
+  },
+  "note": "Modelo, corte y margen congelados antes de recolectar 2025. Primera evaluación con estas películas."
+}

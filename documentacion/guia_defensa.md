@@ -17,7 +17,7 @@ Ensaya con cronómetro al menos dos veces. Si te pasas, recorta la demo, no las 
 
 ## 2. Antes de entrar
 
-1. Abre `abrir_demo_local.cmd` **5 minutos antes**. El servicio tarda unos 12 segundos en arrancar; el lanzador espera hasta 30.
+1. Abre `abrir_demo_local.cmd` **5 minutos antes**. El servicio tarda entre 12 y 25 segundos en arrancar; el lanzador espera hasta 60.
 2. Comprueba que se abrió el panel en `http://127.0.0.1:8051/` y que el estado dice «Recibiendo fichas».
 3. Deja abiertas tres ventanas: la presentación, el panel y la consola del generador.
 4. Si el lanzador dice que no pudo verificar el servicio, cierra las ventanas «FinalML» y vuelve a abrirlo.
@@ -49,13 +49,13 @@ Frase para explicar la arquitectura: *«Un programa aparte envía fichas por HTT
 Con más películas antiguas y el historial de éxito de productoras y franquicias, la logística fue la mejor en 2022 y la más estable año a año. En la prueba subió de 58,9 % a 68,7 % de aciertos.
 
 **¿La prueba sigue siendo válida si ya la habían usado?**
-El modelo nuevo no usó esas películas para aprender ni para elegir nada. Pero sí las habíamos mirado con la primera versión, así que lo decimos y recomendamos una prueba nueva con estrenos de 2025.
+La de 2023-2024 sí la habíamos mirado con la primera versión. Por eso hicimos una prueba nueva con 222 estrenos de 2025, sin tocar el modelo: acertó 66,2 %, muy cerca de lo que esperábamos (67,8 % en la validación interna).
 
 **¿Por qué no llegan al 80 %?**
-La ficha no dice nada de publicidad, salas ni críticas. Probamos todas las variables disponibles y el techo fue cerca de 68 %. Por eso el modelo dice «dudoso» cuando no está seguro: así acierta 72 % de las que responde.
+La ficha no dice nada de publicidad, salas ni críticas. Probamos todas las variables disponibles y el techo fue de 66 a 68 %. La regla «dudoso» ayudó en 2023-2024 (72 %), pero en 2025 quedó en 67 %: lo decimos tal cual.
 
 **¿Qué es exactamente «dudoso»?**
-Cuando el puntaje queda entre 0,357 y 0,467, muy cerca del corte de 0,412. Ese margen se eligió con datos de 2017 a 2021 para que lo que sí responde acierte al menos 70 %. Responde el 84 % de las películas.
+Cuando el puntaje queda entre 0,357 y 0,467, muy cerca del corte de 0,412. Ese margen se eligió con datos de 2017 a 2021. Responde cerca del 84 % de las películas; acertó 72 % de las respondidas en 2023-2024 y 67 % en 2025. Recalibrarlo cada año es la primera mejora pendiente.
 
 **¿Qué variable pesa más?**
 El éxito previo de la productora; luego la franquicia y la duración. Son asociaciones, no causas.

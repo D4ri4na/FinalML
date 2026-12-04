@@ -511,7 +511,12 @@ function renderEvaluation(evaluation, selective) {
   element('positive-precision').textContent = predicted_positive ? percent.format(recognized_positive / predicted_positive) : '—';
   element('evaluation-interpretation').textContent = 'El F1 resume ambas clases. Detectó ' + recognized_positive
     + ' de ' + actual_positive + ' películas que alcanzaron la meta. Estas cifras describen la muestra de prueba. '
-    + selectiveText;
+    + selectiveText
+    + (evaluation.prospective
+      ? ' En una prueba nueva con ' + evaluation.prospective.n + ' estrenos de ' + evaluation.prospective.year
+        + ' acertó el ' + percent.format(evaluation.prospective.accuracy) + ' de todas y el '
+        + percent.format(evaluation.prospective.selective_accuracy) + ' de las que respondió.'
+      : '');
 }
 
 function render(data) {

@@ -6,13 +6,16 @@ Proyecto integrador de Machine Learning, Ruta A. La clase 1 indica que la recaud
 
 El modelo final es **v3**: regresión logística entrenada con 4.089 películas (2008-2021), con el historial de éxito previo de productoras, elenco, dirección y franquicia, y predicción selectiva. Está en `resultados/ruta_a_v3/`.
 
-| Prueba 2023-2024 (214 películas) | v3 | Árbol v1 | Clase mayoritaria |
+| Prueba | v3 | Árbol v1 | Clase mayoritaria |
 | --- | --- | --- | --- |
-| Exactitud | **68,7 %** | 58,9 % | 55,1 % |
-| F1 macro | **0,682** | 0,572 | 0,355 |
-| Exactitud en las respondidas (84 %) | **72,2 %** | — | — |
+| 2023-2024 (214 películas): exactitud | **68,7 %** | 58,9 % | 55,1 % |
+| 2023-2024: F1 macro | **0,682** | 0,572 | 0,355 |
+| 2023-2024: exactitud en las respondidas (84 %) | **72,2 %** | — | — |
+| **2025, nueva (222 películas): exactitud** | **66,2 %** | — | 61,7 % |
+| 2025: F1 macro | **0,646** | — | 0,382 |
+| 2025: exactitud en las respondidas (83 %) | 67,4 % | — | — |
 
-La prueba 2023-2024 ya se había usado una vez con v1. v3 se diseñó solo con datos hasta 2022 y se evaluó una vez. El informe técnico (`output/pdf/Informe_tecnico_peliculas.pdf`) documenta la evolución v1 → v3, los supuestos y las limitaciones.
+La prueba 2023-2024 ya se había usado una vez con v1, por eso se evaluó además el modelo congelado con estrenos de 2025 (`python -m experimentos.prueba_2025 recolectar` y `evaluar`). Esa es la cifra más confiable: unas dos de cada tres películas. La regla «dudoso» no alcanzó en 2025 la meta de 70 %. El informe técnico (`output/pdf/Informe_tecnico_peliculas.pdf`) documenta la evolución v1 → v3, los supuestos y las limitaciones.
 
 La base proviene de [D4ri4na/Proyecto-Integrador](https://github.com/D4ri4na/Proyecto-Integrador) en el commit `cf2b466`. El recolector y su caché se reutilizan. En `historico/` quedan el notebook, los experimentos y las entregas anteriores.
 
@@ -81,6 +84,8 @@ python -m experimentos.medir_bloques --ampliado
 python entrenar.py --data $datos --out resultados/ruta_a_v3 --ampliar
 python -m experimentos.selectiva --model resultados/ruta_a_v3
 python entrenar.py --data $datos --out resultados/ruta_a_v3 --evaluate-test
+python -m experimentos.prueba_2025 recolectar
+python -m experimentos.prueba_2025 evaluar
 python documentacion/analisis_final.py
 python documentacion/generar_informes.py
 python -m jupyter nbconvert --to notebook --execute --inplace Proyecto_Integrador_Peliculas.ipynb
@@ -90,7 +95,7 @@ python -m jupyter nbconvert --to notebook --execute --inplace Proyecto_Integrado
 
 ## Experimentos para aumentar la exactitud
 
-La meta inicial era **80 % de exactitud** sobre todas las películas. Tras probar todas las variables disponibles en TMDb, el techo medido quedó cerca de 68 %, y la meta vigente es **al menos 70 % en las películas que el modelo responde**, informando siempre la cobertura. Los resultados de 2023-2024 no se usan para seleccionar variables, modelos ni umbrales.
+La meta inicial era **80 % de exactitud** sobre todas las películas. Tras probar todas las variables disponibles en TMDb, el techo medido quedó entre 66 y 68 %. La meta vigente es **al menos 70 % en las películas que el modelo responde**, informando siempre la cobertura: se cumplió en 2023-2024 (72,2 %) pero no en la prueba nueva de 2025 (67,4 %). Los resultados de 2023-2024 no se usan para seleccionar variables, modelos ni umbrales.
 
 El desarrollo usa pliegues temporales dentro de 2015-2021 y una revisión posterior en 2022. La recaudación, los votos, la popularidad y las reseñas de la película evaluada quedan excluidos. El historial de otras películas solo puede aportar datos disponibles para la fecha evaluada. Una prueba retrospectiva con recaudaciones históricas y un rezago supuesto debe identificarse como tal. Consulta `experimentos/registro_exactitud.csv` para las corridas y sus métricas de desarrollo.
 

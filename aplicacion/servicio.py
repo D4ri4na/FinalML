@@ -210,7 +210,15 @@ def evaluation_summary(model_path, bundle):
     metrics = report['metrics']
     _, fp = metrics['confusion'][0]
     fn, tp = metrics['confusion'][1]
-    return {'n': metrics['n'], 'years': sorted(report['by_year']),
+    prospective = None
+    path_2025 = model_path.with_name('prueba_2025') / 'prueba_2025.json'
+    if path_2025.is_file():
+        p25 = json.loads(path_2025.read_text(encoding='utf-8'))
+        if p25.get('model_dataset_sha256') == bundle.get('dataset_sha256'):
+            prospective = {'year': p25['year'], 'n': p25['n'], 'accuracy': p25['metrics']['accuracy'],
+                           'selective_accuracy': p25['selective']['accuracy'],
+                           'selective_coverage': p25['selective']['coverage']}
+    return {'prospective': prospective, 'n': metrics['n'], 'years': sorted(report['by_year']),
             'exploratory': report['exploratory'], 'f1_macro': metrics['f1_macro'],
             'baseline_f1_macro': report['baseline_metrics']['f1_macro'],
             'recognized_positive': tp, 'actual_positive': tp + fn,
