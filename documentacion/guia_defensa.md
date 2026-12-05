@@ -1,5 +1,7 @@
 # Guía para la defensa
 
+Repositorio: https://github.com/D4ri4na/FinalML
+
 Presentación: [Canva](https://www.canva.com/design/DAHct5MVTew/T_5M6gshhzuELnvbxPbT1A/edit). El guion de cada diapositiva está en sus notas del orador.
 
 ## 1. Tiempos

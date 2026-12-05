@@ -180,6 +180,7 @@ def executive_section(validation, test, rule, analysis, v1_test, p25):
         p('<i>Nota de transparencia.</i> La prueba 2023-2024 ya se había usado una vez para evaluar la '
           'primera versión. Por eso se hizo además la prueba con 2025, la única completamente nueva: es la '
           'cifra más confiable para esperar con películas futuras.'),
+        p('<b>Código, datos de evaluación y evidencias:</b> https://github.com/D4ri4na/FinalML'),
     ]
 
 
@@ -666,6 +667,7 @@ def technical(validation, test, rule, analysis, v1_validation, v1_test, quality,
         # 12 -------------------------------------------------------------------------------------
         p('12. ' + sections[11], 'title'),
         p('12.1 Reproducibilidad', 'sub'),
+        p('El código, las evidencias y este informe están en el repositorio público https://github.com/D4ri4na/FinalML.'),
         p('Ejecutar desde la raíz del proyecto. Con la caché de TMDb disponible no se requieren nuevas consultas.'),
         p("$datos = 'datos_actualizados/ruta_a/cobertura/tmdb/peliculas_elegibles.csv'", 'code'),
         p('python -m experimentos.calendario', 'code'),
@@ -689,6 +691,7 @@ def technical(validation, test, rule, analysis, v1_validation, v1_test, quality,
         p('12.3 Referencias', 'sub'),
         *bullets([
             'The Movie Database. Documentación de la API. https://developer.themoviedb.org/reference/discover-movie',
+            'Pol Aramayo, D. (2026). FinalML: repositorio del proyecto integrador. https://github.com/D4ri4na/FinalML',
             'Pedregosa, F. et al. (2011). Scikit-learn: Machine Learning in Python. JMLR 12, 2825-2830.',
             'Geifman, Y. y El-Yaniv, R. (2017). Selective classification for deep neural networks. NeurIPS.',
             'Universidad Católica Boliviana. Rúbrica del proyecto integrador de ISW-222 Machine Learning.',
