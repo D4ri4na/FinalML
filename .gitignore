@@ -56,3 +56,6 @@ experimentos/resultados_*/
 **/.git/
 
 historico/experimentos/resultados_*/
+
+# Paquete para subir a la plataforma (se arma localmente)
+entrega/
