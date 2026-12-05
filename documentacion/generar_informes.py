@@ -746,6 +746,7 @@ def main():
         p('UNIVERSIDAD CATÓLICA BOLIVIANA «SAN PABLO»', 'institution'),
         p('ISW-222 Machine Learning · Proyecto integrador · Ruta A', 'cover_meta'),
         p('Clasificación del desempeño comercial de películas', 'cover_sub'),
+        p('Estudiante: <b>Dariana Pol Aramayo</b> · Docente: Pedro Andrés Campos Poveda', 'cover_meta'),
         *executive_section(validation, test, rule, analysis, v1_test, p25),
         *table('Particiones', [
             ['Ajuste 2008-2021', 'Validación 2022', 'Prueba 2023-2024'],
