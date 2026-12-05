@@ -159,6 +159,7 @@ La predicción selectiva elige, con predicciones fuera de muestra de 2017-2021, 
 | `resultados/bloques_historial_ampliado_v3/` | Aporte medido de cada bloque de variables, con y sin películas extra. |
 | `documentacion/diccionario.md` | Definiciones, tipos, unidades y uso de columnas. |
 | `output/pdf/` | Informe técnico y resumen ejecutivo con los resultados finales. |
+| `output/presentacion/` | Presentación final exportada de Canva (PDF y PowerPoint, con el guion en las notas). |
 | `historico/entrega_v1/` | Informe, presentación y generadores de la primera entrega (modelo v1). Solo como referencia. |
 | `documentacion/guia_defensa.md` | Guion de la exposición, recorrido de la demo y respuestas a preguntas probables. |
 | `historico/revisiones_finalml/` | Word anterior, borradores de presentación y herramientas de revisión archivadas. |
